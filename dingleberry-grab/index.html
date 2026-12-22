@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Blacky's Dingle Haven</title>
-<meta name="claude:search" content="Blacky's Dingle Haven is a silly first-person arcade catching game. Two realistic 3D hands chase a curly black labradoodle down a street that turns from autumn to sunset, midnight and snow, plucking fuzzy balls with eyes off its behind while its tail, farts and squirrels get in the way. Click or tap to grab, collect power-ups, swerve, jump and slide past obstacles, trigger a zoomies mode, duel a cat in a cowboy hat, break a dingleberry strike, beat the Dingle King boss, and play a 2-minute chase or a quick 60 seconds. A reflex and aim game, like whack-a-mole.">
+<meta name="claude:search" content="Blacky's Dingle Haven is a silly first-person arcade catching game. Two realistic 3D hands chase a curly black labradoodle down a street that turns from autumn to sunset, midnight and snow, plucking fuzzy balls with eyes off its behind while its tail, farts and squirrels get in the way. Click or tap to grab, collect power-ups, swerve, jump and slide past obstacles, trigger a zoomies mode, duel a cat in a cowboy hat, break a dingleberry strike, stand trial in dingle court, beat the Dingle King boss, and play a 2-minute chase or a quick 60 seconds. A reflex and aim game, like whack-a-mole.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -48,6 +48,10 @@ button:disabled{opacity:.55;cursor:default}
 .zl{display:flex;align-items:center;gap:8px;margin-top:6px}.zl b{background:var(--paper);border-radius:7px;padding:0 8px;font-size:14px}#zoom{width:84px;height:10px;border-radius:5px;background:var(--ink);overflow:hidden}#zoom i{display:block;height:100%;background:#ff6aa8;transform-origin:left;transform:scaleX(0)}
 @media(min-width:641px){#king{margin-top:28px}}
 @media(min-width:641px){#king.side{left:auto;right:16px;transform:none;margin-top:0;top:76px}}
+#court{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,calc(100vw - 32px))}#court[hidden],#exhibit[hidden]{display:none}#court .tag{padding:14px 18px;overflow:hidden}
+#who{display:inline-block;background:var(--sun);border:3px solid var(--ink);border-radius:9px;padding:0 10px}#line{margin:8px 0 4px;font-size:21px;line-height:1.3;font-weight:800;min-height:1.3em}#line.big{font-size:38px;font-weight:400}#fine{margin:0 0 10px}#fine:empty{display:none}
+#exhibit{float:right;width:132px;margin:0 0 6px 14px;border:5px solid #fff;outline:2px solid var(--ink);transform:rotate(3deg)}#court .go{clear:both;justify-content:space-between;align-items:center;margin-top:8px}#pleas{display:flex;flex-wrap:wrap;gap:10px;flex:1 1 auto}#court .go .main{flex:0 1 auto;min-height:50px;font-size:21px}
+#flee[hidden]{display:none}@media(max-height:480px){#court{bottom:8px}#court .tag{padding:8px 14px}#line{font-size:17px;margin:4px 0}#line.big{font-size:26px}#fine{font-size:15px;line-height:1.3;margin-bottom:4px}#exhibit{width:96px}#court .go{margin-top:2px}#court .go .main,#flee{min-height:44px}}
 #fever{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 10px var(--sun),inset 0 0 90px #ff6aa8cc}#fever[hidden]{display:none}
 #photo{position:fixed;right:clamp(16px,5vw,70px);bottom:9%;margin:0;width:min(300px,36vw);background:#fff;padding:12px 12px 14px;border-radius:4px;box-shadow:0 8px 0 #14283a33;transform:rotate(4deg);text-align:center}#photo img{display:block;width:100%}#photo figcaption{padding-top:10px;font-weight:800}#photo[hidden]{display:none}@media(max-width:760px){#photo{display:none}}
 #duel{width:max-content;margin-top:6px;background:#f3a25a;border:3px solid var(--ink);border-radius:9px;padding:0 9px;font-weight:800;font-size:14px}#duel[hidden]{display:none}
@@ -74,7 +78,7 @@ button:disabled{opacity:.55;cursor:default}
 #bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 14px;font-size:14px;text-align:center}
 #bars div{display:flex;flex-direction:column;justify-content:flex-end;height:76px}
 #bars i{display:block;background:var(--red);border-radius:6px 6px 0 0;min-height:3px}
-@media(max-width:640px){.card{left:16px;top:auto;bottom:16px;transform:none}#end .big{font-size:68px}#end .row{padding:4px 0}}
+@media(max-width:640px){.card{left:16px;top:auto;bottom:16px;transform:none}#end .big{font-size:54px}#end .row{padding:4px 0}#end .row b{font-size:18px}}
 @media(prefers-reduced-motion:reduce){#toast.go,.pop{animation-timing-function:step-end}}
 </style>
 </head>
@@ -102,6 +106,10 @@ button:disabled{opacity:.55;cursor:default}
   </div>
 </section>
 <section id="hold" class="card" hidden><div class="tag"><h2 style="font-size:44px;margin-bottom:16px">Paused</h2><button id="resume" class="main">Keep grabbing</button></div></section>
+<section id="court" aria-label="Dingle court" hidden>
+  <div class="tag"><img id="exhibit" alt="Photo evidence from the chase" hidden><div class="say" aria-live="polite"><b id="who"></b><p id="line"></p><p id="fine"></p></div>
+  <div class="go"><div id="pleas"></div><button id="flee">Skip court</button></div></div>
+</section>
 <section id="end" class="card" hidden>
   <div class="tag">
     <div class="top"><h2 id="verdict" style="font-size:28px"></h2><div id="final" class="big">0</div></div>
@@ -109,9 +117,9 @@ button:disabled{opacity:.55;cursor:default}
     <div class="row"><span>Longest streak</span><b id="streak"></b></div>
     <div class="row"><span>Specials</span><b id="extras"></b></div>
     <div class="row"><span>Obstacles</span><b id="dodges"></b></div>
-    <div class="row"><span>Dingle union</span><b id="union"></b></div>
-    <div class="row"><span>Dingle King</span><b id="kingres"></b></div>
+    <div class="row"><span>Bosses</span><b id="kingres"></b></div>
     <div class="row"><span>Versus Mittens</span><b id="versus"></b></div>
+    <div class="row"><span>Next round</span><b id="ruling"></b></div>
     <div class="row"><span>Your best score</span><b id="best"></b></div>
     <div id="bars" aria-label="Catches in each part of the chase"></div>
     <div class="go"><button id="again" class="main">Play again</button><button id="menu" class="main alt">Menu</button></div>

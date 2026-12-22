@@ -110,7 +110,7 @@ for (let i = 0; i < 5; i++) { // hydrants and mailboxes at the kerb
   const g = new T.Group(), y = i % 2, tex = canvasTex(512, 320, (c, w, h) => { c.fillStyle = y ? '#fffdf6' : '#ffc92e'; c.fillRect(0, 0, w, h); c.strokeStyle = c.fillStyle = '#14283a'; c.lineWidth = 14; c.strokeRect(16, 16, w - 32, h - 32); c.textAlign = 'center'; t.split('|').forEach((l, k) => { let f = 100; do c.font = `${f -= 4}px "Lilita One",Impact,sans-serif`; while (c.measureText(l).width > w - 80); c.fillText(l, w / 2, 142 + k * 108); }); });
   mesh(new T.BoxGeometry(.05, .8, .04), white, 0, .4, -.03, g); mesh(new T.BoxGeometry(.95, .6, .03), [white, white, white, white, std('#fff', .6, { map: tex }), white], 0, .85, 0, g); roll(g, -2.35, -6 - i * 7.7, 46.2); g.rotation.y = .22;
 });
-const gloveU = { value: 0 };
+const gloveU = { value: 0 }, gloveC = { value: v3(.95, .11, .36) };
 const orb = new T.Mesh(new T.CircleGeometry(2.6, 48), new T.MeshBasicMaterial({ fog: false })); orb.position.set(9, 26, -44); scene.add(orb);
 const squirrel = new T.Group(); { // tiny agent of chaos
   const f = std('#a8562a', .9), c = std('#f3dcc0', .9), k = std('#0d0b0b', .15), e = (m, x, y, z, a, b, d) => { const o = mesh(blobGeo, m, x, y, z, squirrel); o.scale.set(a, b, d); return o; };
@@ -137,7 +137,7 @@ const build = {
 const obstacles = Object.keys(build).flatMap(type => [0, 1].map(() => { const g = new T.Group(); build[type](g); g.visible = false; world.add(g); return { g, type, on: false, lane: 0 }; }));
 const place = (type, lane) => { const o = obstacles.find(q => q.type === type && !q.on); if (!o) return; o.on = true; o.past = o.leapt = false; o.lane = lane; o.g.position.set(OBST[type].all ? 0 : lane * LANE, TOP, -Math.max(9, run.v * 2.7)); road.list.push(o); };
 const wipeRoad = () => { obstacles.forEach(o => { o.on = false; o.g.visible = false; }); road.list = []; };
-const swerve = n => { if (mode === 'play') { me.lane = clamp(me.lane + n, -1, 1); me.moved = 0; S.swish([n * .4, -.2, -.2]); } };
+const swerve = n => { if (mode === 'play') { if (law === 'mirror') n = -n; me.lane = clamp(me.lane + n, -1, 1); me.moved = 0; S.swish([n * .4, -.2, -.2]); } };
 const jump = () => { if (mode === 'play' && me.jump <= 0) { me.jv = 2.35; me.slide = 0; me.moved = 0; S.hop(); } };
 const slide = () => { if (mode === 'play') { me.slide = .75; me.jv = Math.min(me.jv, -2); me.moved = 0; S.swish([0, -.4, -.2]); } };
 const dodge = (dt, d) => {
@@ -190,7 +190,7 @@ const busy = () => evo.on > 0 || zoom.on > 0 || fx.treat > 0 || fx.ball > 0 || G
   g = mk('glove'); m = std('#ff5fa2', .3); mesh(rbox(.05, .05, .02, .01), m, 0, 0, 0, g); mesh(rbox(.056, .02, .024, .006), m, 0, -.036, 0, g); for (let i = 0; i < 4; i++) mesh(new T.CapsuleGeometry(.0062, .028, 4, 10), m, -.019 + i * .0127, .042 - Math.abs(i - 1.5) * .003, 0, g); const th = mesh(new T.CapsuleGeometry(.0068, .022, 4, 10), m, -.034, .006, 0, g); th.rotation.z = .75;
 }
 const items = dt => {
-  for (const k in fx) fx[k] = Math.max(0, fx[k] - dt); gloveU.value += ((fx.glove > 0 ? 1 : 0) - gloveU.value) * (1 - Math.exp(-10 * dt));
+  for (const k in fx) fx[k] = Math.max(0, fx[k] - dt); if (law === 'scoop' && mode === 'play' && G.king !== 1) fx.glove = Math.max(.01, ROUND - 15 - G.time); gloveC.value.set(...(fx.glove > 0 ? [.95, .11, .36] : [1, .66, .1])); gloveU.value += ((fx.glove > 0 || (law === 'butter' && mode === 'play') ? 1 : 0) - gloveU.value) * (1 - Math.exp(-10 * dt));
   if (item.on > 0) {
     item.on -= dt; const w = Math.min(.5, halfW(.75) * .74); item.pos.set(item.side * w, EYE.y + .02 + Math.sin(clock * 3) * .02, -.75); const g = item.g[item.kind], q = Math.min(1, item.on * 4, (item.life - item.on) * 5); g.visible = item.on > 0; g.position.copy(item.pos); g.scale.setScalar(Math.max(.01, q * (1.15 + Math.sin(clock * 6) * .07))); g.rotation.y = Math.sin(clock * 2) * .5;
     if (mode !== 'play') { item.on = 0; g.visible = false; }
@@ -469,10 +469,10 @@ const hand = (() => {
 })();
 const skinMat = new T.MeshPhysicalMaterial({ color: '#fff', roughness: .5, sheen: .35, sheenRoughness: .5, sheenColor: new Color('#ff9a7a') });
 skinMat.onBeforeCompile = s => {
-  s.uniforms.glove = gloveU;
+  s.uniforms.glove = gloveU; s.uniforms.gloveC = gloveC;
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aNail,aSkin;varying vec3 vP,vNl,vSk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;vNl=aNail;vSk=aSkin;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-  varying vec3 vP,vNl,vSk;uniform float glove;${NOISE}
+  varying vec3 vP,vNl,vSk;uniform float glove;uniform vec3 gloveC;${NOISE}
   float gNail,gH;
   vec3 bumpN(vec3 p,vec3 N,float h){vec3 a=dFdx(p),b=dFdy(p),r=cross(b,N),q=cross(N,a);float d=dot(a,r);vec3 g=sign(d)*(dFdx(h)*r+dFdy(h)*q);return normalize(abs(d)*N-g);}
   float cells(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z);float d=length(g+h3(i+g)-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}`)
@@ -489,7 +489,7 @@ skinMat.onBeforeCompile = s => {
   base=mix(base,base*.72,rim);base=mix(base,nc,gNail);
   float lines=smoothstep(.02,.22,cells(vP*620.))*smoothstep(.0009,.0002,px);
   gH=(1.-gNail)*(lines*.00006+vn(vP*210.)*.00012-wr*.00032+vein*.00016)+gNail*.00055-rim*.0002;
-  gNail*=1.-glove;gH*=1.-glove*.75;diffuseColor.rgb=mix(base,vec3(.95,.11,.36),glove);`)
+  gNail*=1.-glove;gH*=1.-glove*.75;diffuseColor.rgb=mix(base,gloveC,glove);`)
   .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.47+.16*vn(vP*420.),.2,max(gNail,glove*.8));')
   .replace('#include <normal_fragment_maps>', 'normal=bumpN(-vViewPosition,normal,gH);')
   .replace('#include <opaque_fragment>', `float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);
@@ -723,7 +723,7 @@ const touch = matchMedia('(pointer:coarse)').matches;
 const hud = () => {
   text('score', String(G.score)); const m = multOf(G.streak); text('mult', 'x' + m); $('mult').className = 'big' + (m > 1 ? '' : ' off');
   $('fuse').firstElementChild.style.transform = `scaleX(${G.streak ? clamp(1 - G.since / QUICK, 0, 1) : 0})`;
-  const live = Object.keys(fx).filter(k => fx[k] > 0); text('fx', live.map(k => `${FX[k][1]} ${Math.ceil(fx[k])}`).join('  ')); $('fx').hidden = !live.length;
+  const live = Object.keys(fx).filter(k => fx[k] > 0); text('fx', [...(law ? [LAWS[law].name] : []), ...live.map(k => `${FX[k][1]} ${Math.ceil(fx[k])}`)].join(', ')); $('fx').hidden = !live.length && !law;
   $('king').hidden = G.king !== 1 && evo.on <= 0; $('king').classList.toggle('side', evo.on > 0); text('kingt', evo.on > 0 ? `Strike! ${evo.left} left` : 'Dingle King'); $('king').lastElementChild.firstElementChild.style.width = (evo.on > 0 ? evo.on / STRIKE * 100 : G.hp * 10) + '%';
   $('duel').hidden = !cat.met; text('duel', `You ${G.duel}, Mittens ${G.stolen}`); $('zoom').firstElementChild.style.transform = `scaleX(${zoom.on > 0 ? zoom.on / 8 : zoom.m / FULL})`; $('fever').hidden = zoom.on <= 0;
   const soon = road.list.filter(o => !o.past); $('warn').hidden = !soon.length;
@@ -743,7 +743,7 @@ const think = st => {
 };
 const spawn = () => { // wriggles out from under the tail
   ball = balls.find(b => b.state === 'off') || ball; const st = STAGES[G.stage];
-  const luck = Math.random(); ball.kind = G.king === 1 ? 'king' : chase.on > 0 || luck > (fx.glove > 0 ? .6 : .3) ? '' : luck < .11 ? 'gold' : mode === 'play' && G.time > 8 ? 'stink' : ''; ball.age = 0; ball.told = 0; ball.dress(mode !== 'play' || ball.kind === 'king' ? 0 : ball.kind === 'stink' ? Math.min(1, evo.lvl) : evo.lvl);
+  const luck = Math.random(); ball.kind = G.king === 1 ? 'king' : chase.on > 0 || luck > (fx.glove > 0 ? .6 : .3) ? '' : luck < .11 ? 'gold' : mode === 'play' && G.time > 8 ? 'stink' : ''; ball.age = 0; ball.told = 0; ball.dress(mode !== 'play' || ball.kind === 'king' ? 0 : ball.kind === 'stink' ? Math.min(1, evo.lvl) : law === 'hats' ? 2 : evo.lvl);
   ball.u.tint.value.set(...(ball.kind === 'gold' ? [1.5, .95, .12, .9] : ball.kind === 'stink' ? [.34, .8, .1, .88] : [0, 0, 0, 0])); if (ball.kind === 'gold') { S.shine(relPos(DOG)); say(pick(['Not the good one!', 'My golden dingle!'])); }
   ball.crown.visible = ball.kind === 'king'; ball.state = 'free'; ball.r = ball.kind === 'king' ? .08 : st.r; ball.goal = 1; ball.size = 0; ball.pos.set(DOG.x + dog.off.x + rnd(-.03, .03), DOG.y + dog.off.y + .47, DOG.z + .2); ball.vel.set(0, -.3, 0);
   ball.u.tips.value.forEach(t => t.set(9, 9, 9)); Object.assign(brain, { kind: 'dash', t: 0, near: 0, cool: .5, juke: 1, h: 0, hv: .5 }); brain.to.copy(spot());
@@ -814,8 +814,11 @@ const contact = a => {
   if (a.hit && ball.hat) { // the helmet takes the first grab
     G.hits++; G.streak++; G.top = Math.max(G.top, G.streak); G.since = 0; G.per[G.stage]++; const m = multOf(G.streak); G.score += m; a.hit = false; dropHat(ball); ball.squash = .9; S.knock(relPos(ball.pos)); pop(ball.pos, pick(['Bonk! +', 'Hat trick! +', 'Helmet off! +']) + m); if (Math.random() < .5) speak(ball, pick(['My hard hat!', 'OSHA will hear of this.', 'That was a rental!'])); think(STAGES[G.stage]); hud(); return;
   }
+  if (a.hit && law === 'butter' && ball.kind !== 'king' && Math.random() < .25) { // buttered fingers
+    G.hits++; G.since = 0; G.score++; a.hit = false; ball.squash = 1; S.squeak(relPos(ball.pos)); shed(ball.pos, 6, .6); pop(ball.pos, 'Slipped! +1', 1); think(STAGES[G.stage]); hud(); return;
+  }
   if (a.hit) {
-    G.hits++; G.streak++; G.top = Math.max(G.top, G.streak); G.since = 0; G.per[G.stage]++; const m = multOf(G.streak) * (ball.kind === 'gold' ? 5 : ball.kind === 'stink' ? 3 : 1 + ball.evo) * (ball.kind === 'king' ? 0 : 1) * (chase.on > 0 ? 2 : 1); G.score += m; if (ball.kind === 'gold') { G.golds++; S.shine(relPos(ball.pos)); shed(ball.pos, 30, 1.6); }
+    G.hits++; G.streak++; G.top = Math.max(G.top, G.streak); G.since = 0; G.per[G.stage]++; const m = multOf(G.streak) * (ball.kind === 'gold' ? 5 : ball.kind === 'stink' ? 3 : 1 + ball.evo + (law === 'butter' ? 1 : 0)) * (ball.kind === 'king' ? 0 : 1) * (chase.on > 0 ? 2 : 1); G.score += m; if (ball.kind === 'gold') { G.golds++; S.shine(relPos(ball.pos)); shed(ball.pos, 30, 1.6); }
     a.target.copy(ball.pos); a.target.x *= a.side; ball.state = 'held'; ball.arm = a; ball.t = 0; ball.goal = .86; ball.squash = .9; shed(ball.pos, 26, 1.1);
     S.grab(relPos(ball.pos), G.streak); if (ball.kind === 'king') { G.king = 2; G.score += 25; S.power(relPos(ball.pos)); shed(ball.pos, 60, 2.2); trauma = 1; pop(ball.pos, 'King plucked! +25'); toast('The Dingle King falls!'); say('I feel ten pounds lighter.'); } else pop(ball.pos, (ball.kind === 'gold' ? 'Jackpot! ' : Math.random() < .3 ? pick(['Yoink! ', 'Plucked! ', 'Snatched! ', 'Fluff yeah! ']) : '') + '+' + m); if (Math.random() < .3) say(pick(['Hey! I was saving that.', 'That tickles!', 'Rude.', 'Buy me dinner first.', 'I grew that myself.', 'Do you mind?', 'My dingle!'])); burst.position.copy(ball.pos); burst.quaternion.copy(cam.quaternion); burstT = 0; nextBall = .24; addZoom(1); if (ball.kind || G.hits % 4 === 1) snap = .05; dog.hopV = .9; if (G.streak % 3 === 0) S.bark(relPos(dog.head.getWorldPosition(v3())));
   } else if (zoom.on > 0) { G.tries--; S.miss(relPos(p)); // free swing during zoomies
@@ -829,22 +832,102 @@ const contact = a => {
   hud();
 };
 
+/* ---------- Dingle court: Blacky sues, Judge Mittens rules, and the sentence changes the next round ---------- */
+const LAWS = {
+  butter: { name: 'Butter hands', pay: 20, text: 'Your hands get buttered. Some dingleberries will slip out, but every catch pays 1 extra.' },
+  mirror: { name: 'Backwards shoes', pay: 20, text: 'You wear your shoes backwards. Swerving left goes right, and right goes left.' },
+  hats: { name: 'Helmet law', pay: 20, text: 'Every dingleberry gets a hard hat, by order of the court.' },
+  scoop: { name: 'Pooper scooper', pay: 10, text: 'Community service. Stinky ones everywhere, but gloves are provided.' },
+  head: { name: 'Big head', pay: 10, text: 'Blacky won, and it went straight to his head. You have to look at it.' },
+  free: { name: 'Not guilty', pay: 0, text: 'Mittens spends the next round in jail, and zoomies come early.' } };
+let law = '', sentence = '', lastLaw = '';
+const court = { g: new T.Group(), gavel: new T.Group(), jail: new T.Group(), wig: new T.Group(), who: 'judge', talk: 0, bang: 0, locked: 0, bars: 0, x: 0, kept: [], hop: 0, steps: [] };
+{
+  const g = court.g, oak = std('#8a5230', .6), dark = std('#5d3420', .65), gold = std('#ffc92e', .25, { metalness: .8 }), cream = std('#fffdf6', .85), steel = std('#59636b', .35, { metalness: .8 }); g.visible = false; scene.add(g);
+  mesh(new T.BoxGeometry(9, 4, .1), dark, 0, 2, -2.5, g); mesh(new T.BoxGeometry(9, .1, 5), std('#7e2b2b', .95), 0, TOP - .05, -1, g);
+  for (let i = -5; i <= 5; i++) { mesh(new T.BoxGeometry(.5, 1.5, .05), oak, i * .62, 1.95, -2.43, g); mesh(new T.BoxGeometry(.36, 1.3, .05), dark, i * .62, 1.95, -2.41, g); }
+  const pad = [[0, -.03, .13, .1], [-.13, .1, .05, .065], [-.045, .16, .05, .07], [.045, .16, .05, .07], [.13, .1, .05, .065]]; for (const [x, y, w, h] of pad) mesh(smallGeo, gold, x * 1.1, 2.02 + y * 1.1, -2.38, g).scale.set(w * .85, h * .92, .03); // the great golden paw
+  mesh(new T.BoxGeometry(1.02, .46, .4), oak, 0, 1.2, -1.75, g); mesh(new T.BoxGeometry(1.12, .04, .48), dark, 0, 1.44, -1.75, g);
+  const plate = canvasTex(620, 170, (c, w, h) => { c.fillStyle = '#ffc92e'; c.fillRect(0, 0, w, h); c.fillStyle = '#14283a'; c.textAlign = 'center'; c.font = '900 74px Arial, sans-serif'; c.fillText('JUDGE MITTENS', w / 2, 80, w * .94); c.font = '700 44px Arial, sans-serif'; c.fillText('Definitely not biased', w / 2, 140); }); plate.wrapS = plate.wrapT = T.ClampToEdgeWrapping; mesh(new T.BoxGeometry(.62, .17, .015), std('#fff', .6, { map: plate }), 0, 1.31, -1.545, g);
+  const box = new T.Group(); box.position.set(-1.02, 0, -1.6); g.add(box); court.box = box; for (const [y, z, h] of [[1.1, .16, .26], [1.18, -.12, .42]]) { mesh(new T.BoxGeometry(.78, h, .04), oak, 0, y, z, box); mesh(new T.BoxGeometry(.82, .03, .07), dark, 0, y + h / 2, z, box); }
+  court.gavel.position.set(.44, 1.475, -1.62); g.add(court.gavel); mesh(new T.CylinderGeometry(.012, .014, .26, 12).rotateZ(Math.PI / 2), oak, -.13, .035, 0, court.gavel); mesh(new T.CylinderGeometry(.036, .036, .1, 20), oak, -.27, .035, 0, court.gavel); for (const y of [0, .07]) mesh(new T.CylinderGeometry(.038, .038, .012, 20), gold, -.27, y, 0, court.gavel); mesh(new T.CylinderGeometry(.06, .065, .02, 24), dark, .17, 1.47, -1.62, g);
+  for (let i = 0; i < 9; i++) mesh(new T.CylinderGeometry(.013, .013, .72, 10), steel, -.36 + i * .09, 0, 0, court.jail); for (const y of [-.34, .34]) mesh(new T.BoxGeometry(.78, .035, .035), steel, 0, y, 0, court.jail); court.jail.position.set(0, 3.4, -1.6); g.add(court.jail);
+  for (const x of [-1, 1]) for (let i = 0; i < 5; i++) { const c = mesh(new T.TorusGeometry(.013, .0085, 8, 16), cream, x * (.062 + Math.sin(i * .8) * .008), .038 - i * .024, .022, court.wig); c.rotation.y = Math.PI / 2 - x * .5; } for (let i = 0; i < 7; i++) { const a = -1.2 + i * .4; mesh(smallGeo, cream, Math.sin(a) * .056, .05 + Math.cos(a) * .017, .012, court.wig).scale.set(.018, .018, .034); } court.wig.visible = false; cat.head.add(court.wig);
+  const aid = court.aid = new T.Group(); dog.hips.add(aid); aid.visible = false; aid.position.set(-.13, .42, .272); for (const z of [.8, -.8]) mesh(new T.BoxGeometry(.17, .05, .012), std('#f0b48c', .8), 0, 0, 0, aid).rotation.z = z; mesh(new T.BoxGeometry(.05, .05, .016), cream, 0, 0, 0, aid);
+}
+const SEAT = { judge: 0, blacky: .72, jury: -1.02 }, NAMES = { judge: 'Judge Mittens', blacky: 'Blacky', jury: 'The jury' };
+const bang = () => { court.bang = 1; trauma = Math.max(trauma, .5); S.knock([.1, 0, -1.5]); setTimeout(() => mode === 'court' && S.knock([.1, 0, -1.5]), 170); };
+const voice = who => who === 'judge' ? S.meow([0, .2, -1.7], .8) : who === 'blacky' ? S.bark([.7, 0, -1.2]) : [0, 90, 180].forEach(t => setTimeout(() => S.squeak([-.9, 0, -1.4]), t));
+const evidence = () => { // built from what really happened
+  const miss = G.tries - G.hits, one = (n, a, b) => n + ' ' + (n === 1 ? a : b), acc = Math.round(G.hits / Math.max(1, G.tries) * 100), out = [];
+  if (!G.hits) out.push('Zero dingleberries caught. Then what WERE you doing back there?');
+  if (miss > 2) out.push(`${miss} missed grabs. That is not grooming. That is slapping a dog.`);
+  if (acc > 79 && G.hits > 7) out.push(`${acc}% accuracy. Nobody should be this good at this.`);
+  if (G.crashes) out.push(`${one(G.crashes, 'crash', 'crashes')}. A trash can is pressing charges.`);
+  if (G.stinks) out.push(`${one(G.stinks, 'stinky one', 'stinky ones')}, touched with bare hands. The court needs a moment.`);
+  if (G.golds) out.push(`${one(G.golds, 'golden dingleberry', 'golden dingleberries')}, gone. Grand theft fluff.`);
+  if (G.king === 2) out.push('The Dingle King, plucked off his throne. That is treason.');
+  if (G.broke) out.push('A union strike, broken by hand. Five workers. They had families.');
+  if (G.duel) out.push(`The defendant got the better of this very judge ${one(G.duel, 'time', 'times')}. I remember all of it.`);
+  if (G.stolen) out.push(`${one(G.stolen, 'dingleberry', 'dingleberries')} went missing on a cat's watch. We will not be looking into that.`);
+  if (G.hits) out.push(`${one(G.hits, 'dingleberry', 'dingleberries')} taken. He grew those himself.`);
+  return out.sort(() => Math.random() - .5);
+};
+const rule = plea => {
+  const acc = G.hits / Math.max(1, G.tries), mild = ['scoop', 'head'], harsh = G.crashes > 2 && lastLaw !== 'mirror' ? ['mirror'] : acc < .6 && lastLaw !== 'butter' ? ['butter'] : ['butter', 'mirror', 'hats'], from = l => pick(l.filter(k => k !== lastLaw));
+  if (plea === 'guilty') return [from(mild), [['judge', 'Honesty? In my courtroom? Disgusting. Light sentence.']]];
+  if (plea === 'not') return G.hits > 5 && (acc >= .75 || G.top >= 12) ? ['free', [['jury', 'We checked the numbers. This human is an artist.'], ['judge', 'Fine. Not guilty. I hate it here.']]] : [from(harsh), [['jury', 'Hahahaha!'], ['judge', 'You heard them. Guilty.']]];
+  return cat.met && G.duel > G.stolen ? ['free', [['blacky', 'Actually, your honor, you WERE riding me like a pony.'], ['jury', 'GASP!'], ['judge', 'I am placing myself under arrest.']]] : [from(harsh), [['judge', 'Blaming the judge? In his own courtroom? Bold. Guilty.']]];
+};
+const line = (who, msg, more) => ({ who, msg, ...more });
+const nextLine = () => {
+  const s = court.steps.shift(); if (!s) return adjourn(); court.who = s.who; court.talk = 1.1; court.hop = s.who === 'jury' ? 1 : court.hop; if (s.bang) bang(); if (s.jail) { court.bars = 1; S.clang([0, 0, -1.6]); } voice(s.who);
+  text('who', s.head || NAMES[s.who]); text('line', s.msg); $('line').className = s.head ? 'big' : ''; text('fine', s.fine || ''); $('exhibit').hidden = !s.photo; if (s.photo) $('exhibit').src = G.photo;
+  $('flee').hidden = !!s.head; const box = $('pleas'); box.replaceChildren(...(s.pleas || [[s.button || 'Next', nextLine]]).map(([t, f], i) => { const b = document.createElement('button'); b.textContent = t; b.className = 'main' + (s.pleas && i ? ' alt' : ''); b.onclick = () => { if (court.locked <= 0) f(); }; return b; })); court.locked = .35; if (!s.pleas) box.firstChild.focus({ preventScroll: true });
+};
+const plead = p => {
+  const [k, lines] = rule(p); sentence = lastLaw = k; const L = LAWS[k];
+  court.steps = [...lines.map(([w, m], i) => line(w, m, { bang: i === lines.length - 1 })), line('judge', L.name, { head: k === 'free' ? 'The verdict' : 'Your sentence', fine: L.text + (L.pay ? ` Survive the round for ${L.pay} extra points.` : ''), jail: k === 'free', button: k === 'free' ? 'Walk free' : 'Accept it' })]; nextLine();
+};
+const trial = () => {
+  setMode('court'); show(); bubbleT = 0; $('court').hidden = false; court.kept = scene.children.filter(o => o.visible && !o.isLight && o !== sun.target && o !== dog.g && o !== lint && o !== court.g); court.kept.forEach(o => o.visible = false); court.g.visible = court.wig.visible = court.aid.visible = true; cat.hat.visible = false; court.g.add(cat.g); cat.g.rotation.set(0, 0, 0);
+  sun.color.set('#fff0d6'); sun.intensity = 3.6; scene.environmentIntensity = 1.05; LUM.value.set(1, 1, 1); // warm courtroom light; the street fades back to its own
+  court.bars = 0; court.jail.position.y = 3.4; court.x = 0; court.locked = .9; run.v = run.gap = 0; dog.swipe = 0; balls.forEach(b => { b.state = 'off'; b.g.visible = false; }); flies.forEach((f, i) => { f.state = 'jury'; f.goal = 1; f.r = .062; f.dress(i % 2 ? 1 : 0); f.vel.set(0, 0, 0); f.u.tint.value.set(0, 0, 0, 0); f.u.tips.value.forEach(t => t.set(9, 9, 9)); });
+  const ev = evidence(), first = law ? pick(['You again. The paperwork alone!', 'Back so soon? I had plans.']) : pick(['Order! Blacky versus You. Everybody sit. Not you, Blacky.', 'Order! We are here about the butt incident.']);
+  court.steps = [line('judge', first, { bang: true }), line('blacky', pick(['They chased me, your honor. By the butt.', 'I was just standing there. Running. At full speed.', 'I had so many. Now I am basically a poodle.', 'I need this many treats for my pain and suffering: all of them.'])), line('judge', 'Exhibit A. ' + ev[0]), line('judge', 'Exhibit B. ' + (ev[1] || (G.photo ? 'This photo. Look at it. Look what you did.' : 'There is no exhibit B. Suspicious.')), { photo: !!G.photo }), line('judge', 'How does the defendant plead?', { pleas: [['Guilty', () => plead('guilty')], ['Not guilty', () => plead('not')], ['Blame the cat', () => plead('cat')]] })]; nextLine(); court.locked = .9;
+};
+const adjourn = () => { // back to the street and the score card
+  if (mode !== 'court') return; court.steps = []; court.g.visible = court.wig.visible = court.aid.visible = false; cat.hat.visible = true; dog.hips.add(cat.g); cat.g.visible = false; court.kept.forEach(o => o.visible = true); dog.g.scale.setScalar(1); flies.forEach(f => { f.state = 'off'; f.goal = f.size = 0; f.g.visible = false; }); $('court').hidden = true; setMode('end'); reveal();
+};
+const courtStep = dt => {
+  const c = court, talk = who => c.who === who && c.talk > 0 ? Math.abs(Math.sin(clock * 15)) : 0; c.talk -= dt; c.locked -= dt; c.hop = Math.max(0, c.hop - dt * .8); c.bang = Math.max(0, c.bang - dt * 3.2);
+  run.v = run.gap = 0; dogFrame(dt); dog.g.position.set(1.02, TOP - .02 + talk('blacky') * .015, -1.42); dog.g.rotation.x = 0; dog.g.scale.setScalar(.85);
+  cat.g.visible = true; cat.arm.visible = false; cat.g.scale.setScalar(2.1); cat.g.position.set(0, 1.56 + talk('judge') * .012, -1.78); cat.head.rotation.set(-.05 + talk('judge') * .16, Math.sin(clock * .9) * .2, Math.sin(clock * 1.3) * .05); cat.tail.forEach((t, i) => { const u = i / 6; t.position.set(.1 + u * .08, -.05 + u * .16, -.1 + Math.sin(clock * 3 - u * 3) * .03 * u); });
+  c.gavel.rotation.z = -.02 - .9 * Math.sin(Math.min(1, c.bang) * Math.PI * 2) ** 2; c.jail.position.y += ((c.bars ? 1.8 : 3.4) - c.jail.position.y) * (1 - Math.exp(-13 * dt));
+  flies.forEach((f, i) => { const back = i > 2, x = back ? (i - 3.5) * .3 : (i - 1) * .24; f.pos.set(c.box.position.x + x, (back ? 1.45 : 1.29) + Math.abs(Math.sin(clock * 9 + i * 1.7)) * .07 * c.hop + Math.sin(clock * 2 + i) * .004, c.box.position.z + (back ? -.1 : .18)); f.frame(dt, { x: 1, y: .2 }); });
+  lintFrame(dt);
+};
+
 /* ---------- Flow ---------- */
 const show = id => { ['intro', 'hold', 'end'].forEach(k => $(k).hidden = k !== id); if (id !== 'end') $('photo').hidden = true; };
 const setMode = m => { mode = m; document.body.className = m === 'play' ? 'playing live' : m === 'pause' ? 'live' : ''; };
-const start = n => { ROUND = n; STAGE = n / 4; chase.next = 14; chase.on = 0; road.next = 8; wipeRoad(); me.lane = me.jump = me.jv = me.slide = 0; evo.xp = evo.lvl = evo.on = evo.talk = 0; evo.who = null; cat.state = 'away'; cat.next = 9; cat.met = 0; cat.loot = null; cat.g.visible = cat.arm.visible = false; trail.next = 4; trail.list.forEach(g => g.visible = false); zoom.m = zoom.on = 0; flies.forEach(f => { f.state = 'off'; f.goal = f.size = 0; }); snap = 0; item.on = 0; item.next = 5; for (const k in fx) fx[k] = 0; for (const k in item.g) item.g[k].visible = false; S.init(); G = fresh(); balls.forEach(b => { b.state = 'off'; b.goal = 0; b.size = 0; }); arms.forEach(a => a.state = 'idle'); spawn(); setMode('play'); show(); hud(); toast('Chase him!'); beat = 0; run.gap = run.want = 0; run.hold = 0; run.burst = 6; };
+const start = n => { law = sentence; sentence = ''; dog.head.scale.setScalar(law === 'head' ? 2.1 : 1.1); ROUND = n; STAGE = n / 4; chase.next = 14; chase.on = 0; road.next = 8; wipeRoad(); me.lane = me.jump = me.jv = me.slide = 0; evo.xp = evo.lvl = evo.on = evo.talk = 0; evo.who = null; cat.state = 'away'; cat.next = 9; cat.met = 0; cat.loot = null; cat.g.visible = cat.arm.visible = false; trail.next = 4; trail.list.forEach(g => g.visible = false); zoom.m = zoom.on = 0; flies.forEach(f => { f.state = 'off'; f.goal = f.size = 0; }); snap = 0; item.on = 0; item.next = 5; for (const k in fx) fx[k] = 0; for (const k in item.g) item.g[k].visible = false; S.init(); G = fresh(); balls.forEach(b => { b.state = 'off'; b.goal = 0; b.size = 0; }); arms.forEach(a => a.state = 'idle'); spawn(); setMode('play'); show(); hud(); toast(law ? LAWS[law].name + '!' : 'Chase him!'); beat = 0; if (law === 'free') { cat.next = 999; zoom.m = FULL * .7; } run.gap = run.want = 0; run.hold = 0; run.burst = 6; };
 const pause = () => { if (mode !== 'play') return; setMode('pause'); show('hold'); S.sleep(true); $('resume').focus(); };
 const resume = () => { setMode('play'); show(); S.sleep(false); };
 const finish = () => {
   G.time = ROUND; G.sec = 0; watch.draw(0, 3, false); setMode('end'); endStrike(); S.over(); S.beep(3);
+  if (law) G.score += LAWS[law].pay;
   const won = G.duel > G.stolen; if (won) G.score += DUEL; text('versus', !cat.met ? 'Never met' : `${G.duel} to ${G.stolen}, ` + (won ? `won +${DUEL}` : G.duel === G.stolen ? 'a draw' : 'he won'));
   const key = 'dingleberry-best' + (ROUND > 60 ? '-long' : ''); let best = 0; try { best = +localStorage.getItem(key) || 0; if (G.score > best) localStorage.setItem(key, G.score); } catch (e) {}
-  const rate = G.hits / (ROUND / 60); text('verdict', rate < 6 ? 'Blacky remains dingly' : rate < 16 ? 'Junior fluff inspector' : rate < 26 ? 'Certified dingle wrangler' : 'Grand groomer of the haven'); text('final', String(G.score)); text('extras', `${G.golds} golden, ${G.stinks} stinky`); text('dodges', `${G.dodged} dodged, ${G.crashes} hit`); $('photo').hidden = !G.photo; if (G.photo) { $('shot').src = G.photo; text('cap', pick(['Moments before the yoink', 'Blacky, mildly offended', 'Exhibit A', 'Fetch, but backwards', 'Employee of the month'])); } text('kingres', G.king === 2 ? 'Plucked!' : `Escaped, ${G.hp} tugs left`); wipeRoad();
-  text('acc', G.tries ? `${Math.round(G.hits / G.tries * 100)}%, ${G.hits} of ${G.tries} grabs` : 'No grabs'); text('union', G.strikes ? `${G.broke} of ${G.strikes} strikes broken` : 'Never formed'); text('streak', String(G.top)); text('best', Math.max(best, G.score) + (G.score > best ? ' (new!)' : '')); say(pick(['Same time tomorrow?', 'I need a nap.', 'Is it treat time?', "I'll grow more."]), 6);
+  const rate = G.hits / (ROUND / 60); text('verdict', rate < 6 ? 'Blacky remains dingly' : rate < 16 ? 'Junior fluff inspector' : rate < 26 ? 'Certified dingle wrangler' : 'Grand groomer of the haven'); text('final', String(G.score)); text('extras', `${G.golds} golden, ${G.stinks} stinky`); text('dodges', `${G.dodged} dodged, ${G.crashes} hit`); if (G.photo) { $('shot').src = G.photo; text('cap', pick(['Moments before the yoink', 'Blacky, mildly offended', 'Exhibit A', 'Fetch, but backwards', 'Employee of the month'])); } text('kingres', (G.king === 2 ? 'King plucked' : 'King got away') + (G.strikes ? `, ${G.broke}/${G.strikes} strikes` : '')); wipeRoad();
+  text('acc', G.tries ? `${Math.round(G.hits / G.tries * 100)}%, ${G.hits} of ${G.tries} grabs` : 'No grabs'); text('streak', String(G.top)); text('best', Math.max(best, G.score) + (G.score > best ? ' (new!)' : '')); say(pick(['Same time tomorrow?', 'I need a nap.', 'Is it treat time?', "I'll grow more."]), 6);
   const mx = Math.max(1, ...G.per); $('bars').innerHTML = G.per.map((n, i) => `<div><b>${n}</b><i style="height:${n / mx * 38}px"></i>${['Maple', 'Sunset', 'Midnight', 'Snow'][i]}</div>`).join('');
-  show('end'); $('again').disabled = true; setTimeout(() => { $('again').disabled = false; $('again').focus(); }, 700); // so a stray grab doesn't restart
+  if (G.tries) trial(); else reveal();
 };
-$('start').onclick = () => start(120); $('quick').onclick = () => start(60); $('again').onclick = () => start(ROUND); $('menu').onclick = () => { G = fresh(); setMode('intro'); show('intro'); }; $('resume').onclick = resume; $('pause').onclick = pause;
+const reveal = () => {
+  text('ruling', sentence ? LAWS[sentence].name : 'Fled the court'); show('end'); $('photo').hidden = !G.photo; $('again').disabled = true; setTimeout(() => { $('again').disabled = false; $('again').focus(); }, 700); // so a stray grab doesn't restart
+};
+$('flee').onclick = () => adjourn(); $('start').onclick = () => start(120); $('quick').onclick = () => start(60); $('again').onclick = () => start(ROUND); $('menu').onclick = () => { G = fresh(); setMode('intro'); show('intro'); }; $('resume').onclick = resume; $('pause').onclick = pause;
 $('sound').onclick = e => { const on = S.toggle(); e.target.textContent = on ? 'Sound on' : 'Sound off'; e.target.setAttribute('aria-pressed', on); e.target.blur(); };
 const aim = e => { look.x = e.clientX / innerWidth * 2 - 1; look.y = 1 - e.clientY / innerHeight * 2; };
 addEventListener('pointermove', aim);
@@ -863,6 +946,7 @@ addEventListener('resize', size); size();
 
 /* ---------- Frame ---------- */
 const step = dt => {
+  if (mode === 'court') return courtStep(dt);
   street(dt);   dogFrame(dt); drive(dt); catFrame(dt); evolve(dt); props.forEach(p => { p.wv += (-p.w * 190 - p.wv * 7) * dt; p.w += p.wv * dt; p.g.rotation.z = p.w * .12; });
   for (const a of arms) { a.frame(dt, clock, mode === 'play' ? .25 + G.time / ROUND * .75 : .1); if (a.state === 'lunge' && a.t >= REACH) contact(a); }
   for (const b of [...balls, ...flies]) {
@@ -894,14 +978,14 @@ const frame = now => {
     }
     if (G.time >= ROUND) finish();
     const kx = (keys.ArrowRight || 0) - (keys.ArrowLeft || 0), ky = (keys.ArrowUp || 0) - (keys.ArrowDown || 0); if (kx || ky) { look.x = clamp(look.x + kx * 1.5 * dt, -1, 1); look.y = clamp(look.y + ky * 1.9 * dt, -1, 1); }
-    if (ball.state !== 'free') { if (evo.on <= 0) nextBall -= dt; if (nextBall <= 0 && evo.on <= 0) spawn(); }
+    if (mode === 'play' && ball.state !== 'free') { if (evo.on <= 0) nextBall -= dt; if (nextBall <= 0 && evo.on <= 0) spawn(); }
     hud();
   } else if (mode === 'intro' && ball.state !== 'free') spawn();
   watch.draw(mode === 'intro' ? 120 : G.sec, G.stage, mode === 'play' && G.sec <= 10 && now % 500 < 250);
   const n = Math.max(1, Math.ceil(dt / .009)); for (let i = 0; i < n; i++) step(dt / n);
   if (ball.state === 'free' && Math.random() < ball.vel.length() * dt * 9) shed(ball.pos, 1, .12);
   look.yaw += (-look.x * .075 - look.yaw) * (1 - Math.exp(-7 * dt)); look.pitch += (look.y * .045 - look.pitch) * (1 - Math.exp(-7 * dt));
-  cam.position.copy(EYE); const jog = calm ? 0 : Math.min(1, run.v / 4); cam.position.y += Math.abs(Math.sin(run.ph)) * .016 * jog; cam.position.x += Math.sin(run.ph) * .009 * jog; cam.rotation.set(PITCH + look.pitch, look.yaw, Math.sin(run.ph) * .007 * jog - clamp(me.v * .02, -.07, .07)); cam.updateMatrixWorld();
+  cam.position.copy(EYE); const jog = calm ? 0 : Math.min(1, run.v / 4); cam.position.y += Math.abs(Math.sin(run.ph)) * .016 * jog; cam.position.x += Math.sin(run.ph) * .009 * jog; cam.rotation.set(PITCH + look.pitch, look.yaw, Math.sin(run.ph) * .007 * jog - clamp(me.v * .02, -.07, .07)); if (mode === 'court') { const tall = cam.aspect < 1, want = SEAT[court.who] * (tall ? 1 : .22); court.x += (want - court.x) * (1 - Math.exp(-5 * dt)); cam.position.set(court.x, tall ? 1.5 : 1.55, tall ? .25 : .1); cam.rotation.set(tall ? -.14 : -.1, 0, 0); } cam.updateMatrixWorld();
   cam0.copy(cam); cam0.updateMatrixWorld(); // unshaken camera used for aiming
   trauma = Math.max(0, trauma - dt * 2.4); shakeT += dt * 34; if (!calm) { const k = trauma * trauma * .05; cam.rotation.x += Math.sin(shakeT * 1.3) * k; cam.rotation.y += Math.sin(shakeT * 1.7 + 1) * k; cam.rotation.z += Math.sin(shakeT * 1.1 + 2) * k * 1.4; }
   burstT += dt * 3.2; burst.visible = burstT < 1; if (burst.visible) { burst.scale.setScalar(.03 + ease(burstT) * .13); burst.material.opacity = 1 - burstT; }
@@ -918,6 +1002,6 @@ const frame = now => {
 document.fonts?.load('40px "Lilita One"').catch(() => {});
 spawn();
 $('start').disabled = false; $('start').textContent = 'Full chase, 2 min'; $('quick').disabled = false;
-window.dingleberry = { get g() { return G; }, get ball() { return ball; }, get mode() { return mode; }, arms, look, project, STAGES, step, dog, brain, run, chase, toot, fx, item, take, me, road, place, swerve, jump, slide, spawn, zoom, addZoom, flies, trail, evo, learn, cat, catHead, boop }; // for tests and tinkering
+window.dingleberry = { get g() { return G; }, get ball() { return ball; }, get mode() { return mode; }, arms, look, project, STAGES, step, dog, brain, run, chase, toot, fx, item, take, me, road, place, swerve, jump, slide, spawn, zoom, addZoom, flies, trail, evo, learn, court, plead, nextLine, adjourn, LAWS, get law() { return law; }, set sentence(k) { sentence = k; }, cat, catHead, boop }; // for tests and tinkering
 requestAnimationFrame(t => { prev = t; frame(t); });
 })();
