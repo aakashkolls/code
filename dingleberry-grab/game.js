@@ -31,7 +31,7 @@ renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1
 $('stage').append(renderer.domElement);
 const scene = new T.Scene(); scene.background = new Color('#7fb4d2');
 const EYE = v3(0, 1.46, 0), PITCH = -.17;
-const cam = new T.PerspectiveCamera(50, 1, .03, 12); cam.position.copy(EYE); cam.rotation.order = 'YXZ';
+const cam = new T.PerspectiveCamera(50, 1, .05, 60); cam.position.copy(EYE); cam.rotation.order = 'YXZ';
 const std = (color, roughness = .6, more) => new T.MeshStandardMaterial({ color, roughness, ...more });
 const mesh = (geo, mat, x = 0, y = 0, z = 0, parent = scene) => {
   const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
@@ -56,30 +56,9 @@ sun.position.set(-1.7, 3.1, .75); sun.target.position.set(.1, .95, -.9); scene.a
 sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); sun.shadow.bias = -.0004; sun.shadow.normalBias = .006; sun.shadow.radius = 5;
 Object.assign(sun.shadow.camera, { left: -1.4, right: 1.4, top: 1.3, bottom: -1.3, near: .5, far: 6 });
 
-/* ---------- The laundry room ---------- */
-const TOP = .98, props = [];
-const tiles = bump => canvasTex(512, 512, (g, w) => {
-  g.fillStyle = bump ? '#222' : '#e9f1f2'; g.fillRect(0, 0, w, w);
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-    const s = w / 4; g.fillStyle = bump ? '#ddd' : `hsl(${199 + Math.random() * 5} ${42 + Math.random() * 8}% ${57 + Math.random() * 6}%)`;
-    g.beginPath(); g.roundRect(x * s + 4, y * s + 4, s - 8, s - 8, 7); g.fill();
-  }
-}, 7, 4, !bump);
-mesh(new T.PlaneGeometry(4.2, 2.4), std('#fff', .22, { map: tiles(), bumpMap: tiles(1), bumpScale: 2 }), 0, 1.6, -1.75);
-const wood = canvasTex(1024, 512, (g, w, h) => {
-  g.fillStyle = '#c99a63'; g.fillRect(0, 0, w, h);
-  for (let p = 0; p < 4; p++) {
-    g.fillStyle = `hsla(${28 + Math.random() * 6} 45% ${50 + Math.random() * 14}% / .5)`; g.fillRect(0, p * h / 4, w, h / 4);
-    for (let i = 0; i < 46; i++) {
-      const y0 = (p + Math.random()) * h / 4, a = rnd(1, 6), f = rnd(.002, .008), o = Math.random() * 9;
-      g.strokeStyle = `rgba(105,62,26,${rnd(.05, .24)})`; g.lineWidth = rnd(.5, 2); g.beginPath();
-      for (let x = 0; x <= w; x += 16) g.lineTo(x, clamp(y0 + Math.sin(x * f + o) * a, p * h / 4 + 1, (p + 1) * h / 4 - 1)); g.stroke();
-    }
-    g.fillStyle = 'rgba(70,38,14,.55)'; g.fillRect(0, p * h / 4, w, 2);
-  }
-}, 1.5, 1);
-mesh(new T.BoxGeometry(3.4, .06, 1.35), std('#fff', .42, { map: wood }), 0, TOP - .03, -1.08);
-
+/* ---------- The street: everything scrolls towards you while the camera stays put ---------- */
+const TOP = .98, props = []; // TOP is the ground; you run bent low behind the dog
+scene.background = new Color('#a5d2ea'); scene.fog = new T.Fog('#bcdcea', 12, 46);
 const fabric = (rib) => canvasTex(256, 256, (g, w) => {
   g.fillStyle = '#777'; g.fillRect(0, 0, w, w);
   if (rib) for (let x = 0; x < w; x += 16) { const k = g.createLinearGradient(x, 0, x + 16, 0); k.addColorStop(0, '#111'); k.addColorStop(.5, '#eee'); k.addColorStop(1, '#111'); g.fillStyle = k; g.fillRect(x, 0, 16, w); }
@@ -91,68 +70,60 @@ const rbox = (w, h, d, r) => {
   s.absarc(a, b, r, 0, Math.PI / 2); s.absarc(-a, b, r, Math.PI / 2, Math.PI); s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5); s.absarc(a, -b, r, Math.PI * 1.5, Math.PI * 2);
   const g = new T.ExtrudeGeometry(s, { depth: d - r, bevelEnabled: true, bevelSize: r * .5, bevelThickness: r * .5, bevelSegments: 4, curveSegments: 10 }); g.translate(0, 0, -(d - r) / 2); return g;
 };
-const prop = (x, z, r, h) => { const g = new T.Group(); g.position.set(x, TOP, z); scene.add(g); const p = { g, r, h, w: 0, wv: 0, dir: 1 }; props.push(p); return g; };
-const lathe = (pts, mat, parent, seg = 40) => mesh(new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), seg), mat, 0, 0, 0, parent);
-{ // folded towels
-  const g = prop(-.56, -.86, .15, .235); let y = 0;
-  [['#d8402f', .062], ['#fff6e6', .055], ['#e8a13a', .06], ['#d8402f', .05]].forEach(([c, h], i) => {
-    const m = std(c, .95, { bumpMap: terry, bumpScale: 3 });
-    for (const k of [0, 1]) { const t = mesh(rbox(.27 - i * .008, h * .5, .2, h * .235), m, rnd(-.006, .006), y + h * (.25 + k * .5), 0, g); t.rotation.y = rnd(-.03, .03); }
-    y += h;
-  });
+const PACE = [3.6, 4.4, 5.2, 6.2], run = { v: 0, dist: 0, ph: 0, burst: 5, gap: 0, want: 0, hold: 0, step: 0 }; // metres per second for each stage
+const LEAF = ['#d9762b', '#e5a531', '#b8432a', '#c98d3b', '#8c4a25'];
+const strips = [], strip = (w, x, y, tile, tex, rough = .95) => { tex.repeat.set(w / tile, 70 / tile); const m = mesh(new T.PlaneGeometry(w, 70), std('#fff', rough, { map: tex }), x, y, -32); m.rotation.x = -Math.PI / 2; m.castShadow = false; strips.push([tex, tile]); };
+const speck = (g, w, n, cols, a, b) => { for (let i = 0; i < n; i++) { g.fillStyle = pick(cols); g.beginPath(); g.ellipse(Math.random() * w, Math.random() * w, rnd(a, b), rnd(a, b) * .6, Math.random() * 6, 0, 7); g.fill(); } };
+strip(60, -8, TOP - .012, 3, canvasTex(512, 512, (g, w) => { g.fillStyle = '#8fa04a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 9000; i++) { g.strokeStyle = `hsla(${rnd(52, 88)}, 42%, ${rnd(28, 56)}%, .7)`; const x = Math.random() * w, y = Math.random() * w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-4, 4), y - rnd(4, 12)); g.stroke(); } speck(g, w, 60, LEAF, 4, 9); }));
+strip(2.3, 0, TOP, 1.6, canvasTex(512, 512, (g, w) => { g.fillStyle = '#d9cdb8'; g.fillRect(0, 0, w, w); speck(g, w, 5000, ['rgba(120,105,85,.18)', 'rgba(255,255,255,.2)'], 1, 2.5); speck(g, w, 9, LEAF, 6, 10); g.fillStyle = '#9c8f7a'; g.fillRect(0, 0, w, 7); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 7, w, 4); }));
+strip(6, 5.4, TOP + .004, 4, canvasTex(512, 512, (g, w) => { g.fillStyle = '#6c6a72'; g.fillRect(0, 0, w, w); speck(g, w, 7000, ['rgba(30,30,36,.3)', 'rgba(220,215,225,.16)'], 1, 2.2); g.fillStyle = '#f0e2b0'; g.fillRect(w * .485, 0, 14, w * .55); g.fillStyle = '#cfc7b8'; g.fillRect(0, 0, 26, w); }));
+const rolls = [], roll = (g, x, z, span) => { g.position.set(x, TOP, z); g.traverse(o => o.castShadow = false); scene.add(g); rolls.push({ g, z, span }); return g; };
+const blobGeo = (() => { const g = new T.IcosahedronGeometry(1, 3), p = g.attributes.position, v = v3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + .13 * Math.sin(v.x * 7 + v.y * 5) * Math.sin(v.z * 6 + v.y * 4)); p.setXYZ(i, v.x, v.y, v.z); g.attributes.normal.setXYZ(i, ...v.normalize().toArray()); } return g; })(); // round normals, soft foliage
+const leafMats = LEAF.slice(0, 4).map(c => std(c, .9)), bark = std('#5d4433', .95), white = std('#fbf7ee', .7);
+for (let i = 0; i < 14; i++) { // maples either side
+  const g = new T.Group(), k = rnd(.85, 1.25), left = i % 2; mesh(new T.CylinderGeometry(.09 * k, .17 * k, 2.3 * k, 10), bark, 0, 1.15 * k, 0, g);
+  [[0, 3, 0, 1.15], [-.75, 2.55, .2, .8], [.75, 2.6, -.2, .85], [.1, 2.5, .7, .75]].forEach(([x, y, z, q]) => mesh(blobGeo, leafMats[(i + (q > 1 ? 1 : 0)) % 4], x * k, y * k, z * k, g).scale.setScalar(q * k));
+  roll(g, left ? rnd(-2.5, -1.95) : rnd(9.2, 10.5), -i * 3.4, 47.6);
 }
-{ // detergent bottle
-  const g = prop(.43, -.8, .075, .29), m = std('#ffc92e', .28);
-  const b = lathe([[0, 0], [.066, 0], [.074, .008], [.076, .05], [.074, .15], [.066, .19], [.04, .222], [.029, .235], [.029, .25]], m, g); b.scale.z = .68;
-  const cap = lathe([[0, .3], [.03, .3], [.035, .294], [.037, .244], [.03, .242]], std('#d8402f', .35), g); cap.scale.z = .9;
-  const lab = canvasTex(512, 256, (c, w, h) => {
-    c.fillStyle = '#fffdf6'; c.fillRect(0, 0, w, h); c.fillStyle = '#2b7fb0'; c.beginPath(); c.arc(w / 2, h * 1.25, 230, 0, 7); c.fill();
-    c.fillStyle = '#d8402f'; c.font = '96px "Lilita One",Impact,sans-serif'; c.textAlign = 'center'; c.fillText('FLUFF', w / 2, 112); c.fillStyle = '#fff'; c.font = '44px "Lilita One",Impact,sans-serif'; c.fillText('off', w / 2, 190);
-  });
-  const l = mesh(new T.CylinderGeometry(.0755, .077, .1, 40, 1, true, -.95, 1.9), std('#fff', .4, { map: lab }), 0, .1, 0, g); l.scale.z = .69; g.rotation.y = -.12;
+['#c9705a', '#e9d9a8', '#7fa3b8', '#d8b48a', '#a9b98f'].forEach((c, i) => { // houses behind the fence
+  const g = new T.Group(); mesh(new T.BoxGeometry(5.2, 3.2, 5), std(c, .85), 0, 1.6, 0, g);
+  const rf = mesh(new T.CylinderGeometry(.01, 3.9, 1.9, 4, 1), std('#59484a', .9), 0, 4.1, 0, g); rf.rotation.y = Math.PI / 4; const glass = std('#bfe0ee', .15);
+  for (const z of [-1.4, 1.4]) { mesh(new T.BoxGeometry(.06, 1.2, 1.1), white, 2.6, 1.9, z, g); mesh(new T.BoxGeometry(.06, 1, .9), glass, 2.63, 1.9, z, g); } mesh(new T.BoxGeometry(.08, 1.9, .95), std('#b8432a', .5), 2.62, .95, 0, g);
+  roll(g, -9.2, -i * 9.4, 47);
+});
+for (let i = 0; i < 4; i++) { // parked cars across the road
+  const g = new T.Group(), m = std(['#2b7fb0', '#d8402f', '#f4f1ea', '#e5a531'][i], .25, { metalness: .2 }); mesh(rbox(1.6, .55, 3.7, .16), m, 0, .55, 0, g); mesh(rbox(1.4, .5, 1.9, .16), std('#27333c', .1), 0, .98, .1, g);
+  for (const x of [-.75, .75]) for (const z of [-1.15, 1.15]) mesh(new T.CylinderGeometry(.31, .31, .2, 20), std('#1b1b1e', .8), x, .31, z, g).rotation.z = Math.PI / 2; roll(g, 7.3, -4 - i * 11.5, 46);
 }
-{ // jar of clothes pegs
-  const g = prop(-.33, -.62, .06, .16);
-  lathe([[0, 0], [.05, 0], [.056, .006], [.056, .1], [.048, .118], [.05, .128]], new T.MeshPhysicalMaterial({ color: '#dff2f5', roughness: .06, transparent: true, opacity: .32, side: T.DoubleSide, depthWrite: false }), g).castShadow = false;
-  for (let i = 0; i < 13; i++) { const a = i * 2.4, m = mesh(rbox(.011, .075, .009, .002), std(['#d8402f', '#ffc92e', '#d9ab74', '#2b7fb0'][i % 4], .6), Math.cos(a) * .026, .05 + (i % 5) * .017, Math.sin(a) * .026, g); m.rotation.set(rnd(-.5, .5), a, rnd(-.5, .5)); }
+for (let i = 0; i < 5; i++) { // hydrants and mailboxes at the kerb
+  const g = new T.Group(); if (i % 2) { const m = std('#d8402f', .4); mesh(new T.CylinderGeometry(.1, .12, .5, 16), m, 0, .25, 0, g); mesh(new T.SphereGeometry(.11, 16, 10), m, 0, .5, 0, g); mesh(new T.CylinderGeometry(.05, .05, .34, 12), m, 0, .34, 0, g).rotation.z = Math.PI / 2; }
+  else { mesh(new T.BoxGeometry(.07, .95, .07), white, 0, .47, 0, g); mesh(rbox(.2, .22, .4, .08), std('#2b7fb0', .35), 0, 1.04, 0, g); } roll(g, 1.45, -3 - i * 9.3, 46.5);
 }
-{ // potted plant
-  const g = prop(.66, -.95, .09, .27);
-  lathe([[0, 0], [.055, 0], [.075, .1], [.08, .1], [.08, .118], [.07, .118], [.066, .1], [0, .1]], std('#c8623f', .8), g);
-  const s = new T.Shape(); s.moveTo(0, 0); s.bezierCurveTo(.034, .03, .03, .09, 0, .13); s.bezierCurveTo(-.03, .09, -.034, .03, 0, 0);
-  const lg = new T.ShapeGeometry(s, 10), p = lg.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, -Math.abs(p.getX(i)) * .5 + p.getY(i) ** 2 * 3); lg.computeVertexNormals();
-  for (let i = 0; i < 17; i++) { const l = mesh(lg, std(`hsl(${105 + i % 4 * 9}, 38%, ${27 + i % 5 * 4}%)`, .5, { side: T.DoubleSide }), 0, .1, 0, g); l.rotation.set(.15 + (i % 5) * .19, i * 2.4, 0, 'YXZ'); l.scale.setScalar(.85 + (i % 3) * .17); }
+const fence = new T.Group(); { // picket fence repeats exactly, so it only ever slides one gap
+  const s = new T.Shape(); s.moveTo(-.045, 0); s.lineTo(.045, 0); s.lineTo(.045, .8); s.lineTo(0, .88); s.lineTo(-.045, .8); s.closePath();
+  const im = new T.InstancedMesh(new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: false }).rotateY(Math.PI / 2), white, 260), m = new M4(); for (let i = 0; i < 260; i++) im.setMatrixAt(i, m.makeTranslation(0, 0, 3 - i * .18)); im.frustumCulled = false; fence.add(im);
+  for (const y of [.25, .62]) mesh(new T.BoxGeometry(.03, .06, 48), white, -.02, y, -21, fence).castShadow = false; fence.position.set(-3.4, TOP, 0); scene.add(fence);
 }
-let drum;
-{ // dryer
-  const g = new T.Group(); g.position.set(.86, 1.44, -1.5); scene.add(g);
-  const f = mesh(rbox(.68, .74, .4, .05), std('#f4f1ea', .3), 0, 0, 0, g);
-  mesh(new T.TorusGeometry(.235, .032, 18, 60), std('#c9cdd0', .18, { metalness: .9 }), 0, -.05, .215, g);
-  mesh(new T.CircleGeometry(.235, 48), std('#1c2329', .5), 0, -.05, .205, g);
-  drum = new T.Group(); drum.position.set(0, -.05, .2); g.add(drum);
-  ['#d8402f', '#ffc92e', '#fff6e6', '#2b7fb0', '#e58a7a'].forEach((c, i) => { const m = mesh(new T.IcosahedronGeometry(.075, 3), std(c, .95), Math.cos(i * 1.3) * .11, Math.sin(i * 1.3) * .11, 0, drum); m.scale.set(1.2, .8, .3); });
-  const gl = mesh(new T.SphereGeometry(.235, 40, 16, 0, 7, 0, 1.1), new T.MeshPhysicalMaterial({ color: '#cfe6ef', roughness: .04, transparent: true, opacity: .25 }), 0, -.05, .14, g); gl.rotation.x = Math.PI / 2; gl.scale.y = .8; gl.castShadow = false;
-  for (let i = 0; i < 3; i++) { const k = mesh(new T.CylinderGeometry(.02, .024, .03, 24), std(i ? '#c9cdd0' : '#d8402f', .3), .1 + i * .08, .28, .215, g); k.rotation.x = Math.PI / 2; }
-}
-{ // window
-  const sky = canvasTex(256, 256, (g, w) => { const k = g.createLinearGradient(0, 0, 0, w); k.addColorStop(0, '#bfe3f5'); k.addColorStop(.6, '#fff6dc'); k.addColorStop(1, '#a9c87c'); g.fillStyle = k; g.fillRect(0, 0, w, w); g.fillStyle = '#86ad62'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(i * 34, 236 + (i % 3) * 9, 44, 0, 7); g.fill(); } });
-  const w = new T.Mesh(new T.PlaneGeometry(.7, .72), new T.MeshBasicMaterial({ map: sky, color: new Color(1.35, 1.3, 1.2) })); w.position.set(-.82, 1.72, -1.735); scene.add(w);
-  const m = std('#fffaf0', .4);
-  for (const x of [-1.17, -.82, -.47]) mesh(new T.BoxGeometry(.04, .76, .05), m, x, 1.72, -1.72); for (const y of [1.36, 1.72, 2.08]) mesh(new T.BoxGeometry(.74, .04, .05), m, -.82, y, -1.72);
-  mesh(new T.BoxGeometry(.82, .03, .14), m, -.82, 1.345, -1.68);
-}
-const socks = [];
-{ // sock line
-  const y = 1.93, z = -1.35, pts = []; for (let i = 0; i <= 20; i++) { const x = i / 10 - 1; pts.push(v3(x * 1.5, y + .05 * x * x - .03, z)); }
-  mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 40, .0035, 6), std('#f7f0e0', .9));
-  const s = new T.Shape(); s.moveTo(-.035, 0); s.lineTo(.035, 0); s.lineTo(.037, -.12); s.bezierCurveTo(.05, -.15, .11, -.15, .112, -.185); s.bezierCurveTo(.11, -.215, .03, -.21, -.005, -.2); s.bezierCurveTo(-.04, -.185, -.036, -.14, -.035, -.11); s.closePath();
-  const geo = new T.ExtrudeGeometry(s, { depth: .008, bevelEnabled: true, bevelSize: .006, bevelThickness: .008, bevelSegments: 4, curveSegments: 12 });
-  ['#d8402f', '#fff6e6', '#ffc92e', '#d8402f'].forEach((c, i) => {
-    const g = new T.Group(); g.position.set([-.22, -.04, .17, .36][i], y - .028, z); scene.add(g); mesh(geo, std(c, .95), 0, 0, 0, g);
-    mesh(new T.BoxGeometry(.076, .022, .026), std(i % 2 ? '#d8402f' : '#fffdf6', .9), 0, -.03, .004, g); mesh(rbox(.012, .05, .02, .002), std('#d9ab74', .7), 0, .006, .004, g); socks.push(g);
-  });
-}
+// loose leaves: some drift past, the rest are kicked up from piles Blacky jumps through
+const NL = 170, leafIM = new T.InstancedMesh(new T.CircleGeometry(1, 5), std('#fff', .85, { side: T.DoubleSide }), NL), leaves = Array.from({ length: NL }, () => ({ p: v3(rnd(-3, 3), TOP + rnd(0, 1.6), rnd(-14, 0)), v: v3(), r: rnd(0, 6), s: rnd(.018, .036) }));
+leafIM.frustumCulled = false; scene.add(leafIM); leaves.forEach((_, i) => leafIM.setColorAt(i, new Color(pick(LEAF)))); let li = 0;
+const pile = new T.Group(); for (let i = 0; i < 90; i++) { const a = Math.random() * 7, q = Math.sqrt(Math.random()) * .4, m = new T.Mesh(leafIM.geometry, pick(leafMats)); m.position.set(Math.cos(a) * q, .015 + (.4 - q) * rnd(.05, .4), Math.sin(a) * q * .7); m.rotation.set(rnd(-1.9, -1.2), rnd(-.5, .5), rnd(0, 6)); m.scale.setScalar(rnd(.03, .05)); m.material.side = T.DoubleSide; m.receiveShadow = true; pile.add(m); }
+pile.position.set(0, TOP, -30); scene.add(pile);
+const kick = (p, n) => { for (let i = 0; i < n; i++) { const l = leaves[li++ % NL]; l.p.copy(p); l.p.x += rnd(-.3, .3); l.p.y += rnd(0, .1); l.v.set(rnd(-1.3, 1.3), rnd(.9, 2.6), rnd(-2, .5)); } };
+const street = dt => {
+  const goal = mode === 'play' ? PACE[G.stage] + run.gap * 1.2 : mode === 'end' ? 0 : 2.8; run.v += (goal - run.v) * (1 - Math.exp(-2.5 * dt)); const d = run.v * dt; run.dist += d; run.ph += d * 1.75; // one stride every ~3.6 m
+  strips.forEach(([t, k]) => t.offset.y = (run.dist / k) % 1);
+  for (const o of rolls) { let z = (o.z + run.dist) % o.span; if (z > 4) z -= o.span; o.g.position.z = z; } fence.position.z = run.dist % .18;
+  const was = pile.position.z; pile.position.z += d; if (was < DOG.z && pile.position.z >= DOG.z) { kick(pile.position, 55); dog.leapV = 1.5; if (ball.state === 'free') brain.hv = .9; S.crunch(relPos(pile.position)); }
+  if (pile.position.z > 1) { pile.position.z = -rnd(18, 30); pile.position.x = rnd(-.15, .15); } pile.visible = pile.position.z < DOG.z + .15;
+  leaves.forEach((l, i) => { l.v.y -= 2.4 * dt; l.v.multiplyScalar(Math.exp(-1.6 * dt)); l.p.addScaledVector(l.v, dt); l.p.z += d; l.p.x += Math.sin(l.r) * .25 * dt; l.r += dt * 4; if (l.p.y < TOP + .01) { l.p.y = TOP + .01; l.v.set(0, 0, 0); }
+    if (l.p.z > .3) { l.p.set(rnd(-3, 3), TOP + rnd(.3, 2.4), rnd(-15, -8)); l.v.set(0, 0, 0); } leafDummy.position.copy(l.p); leafDummy.rotation.set(l.p.y > TOP + .02 ? l.r : -1.5, l.r * .6, l.r * .3); leafDummy.scale.setScalar(l.s); leafDummy.updateMatrix(); leafIM.setMatrixAt(i, leafDummy.matrix); }); leafIM.instanceMatrix.needsUpdate = true;
+  const st = Math.floor(run.ph / Math.PI); if (st !== run.step) { run.step = st; if (run.v > .8) S.step(st % 2 ? -.12 : .12, mode === 'play' ? 1 : .5); }
+  // Blacky sprints out of reach now and then; you close the gap again
+  if (mode === 'play') { run.burst -= dt; run.hold -= dt; if (run.burst < 0) { run.burst = [8, 7, 6, 5.5][G.stage] * rnd(.85, 1.2); run.hold = .9; run.want = .95; toast(pick(["He's bolting!", 'After him!', 'Blacky, no!'])); S.bark(relPos(dog.head.getWorldPosition(v3()))); } } else run.hold = 0;
+  if (run.hold <= 0) run.want = 0; run.gap += (run.want - run.gap) * (1 - Math.exp(-(run.want ? 5 : 3.4) * dt));
+};
+const leafDummy = new T.Object3D(), FAR = .34; // beyond this gap a grab cannot reach
 
 /* ---------- Fuzz: shell-rendered fur with spring lag and finger dents ---------- */
 const SHELLS = 22, NOISE = `
@@ -216,7 +187,7 @@ class Fuzz {
 /* ---------- The dog: Blacky, a black labradoodle seen from behind, built from furry ellipsoids ---------- */
 const strands = (() => { const n = 256, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y += 2) for (let x = 0; x < n; x += 2) { const h = 40 + Math.random() * 215; for (const [a, b, k] of [[0, 0, 1], [1, 0, .8], [0, 1, .8], [1, 1, .5]]) { const i = ((y + b) * n + x + a) * 4; d[i] = h * k; d[i + 1] = Math.random() * 255; d[i + 3] = 255; } }
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; })();
-const DOG = v3(0, TOP, -1.08), dog = { g: new T.Group(), hips: new T.Group(), tail: new T.Group(), head: new T.Group(), off: v3(), last: v3(), ph: 0, hop: 0, hopV: 0, swipe: 0, dir: 1, next: 2 };
+const DOG = v3(0, TOP, -1.08), dog = { leap: 0, leapV: 0, lane: 0, g: new T.Group(), hips: new T.Group(), tail: new T.Group(), head: new T.Group(), off: v3(), last: v3(), ph: 0, hop: 0, hopV: 0, swipe: 0, dir: 1, next: 2 };
 dog.g.position.copy(DOG); dog.g.add(dog.hips, dog.head); dog.hips.add(dog.tail); scene.add(dog.g);
 const FS = 16, furU = { lag: { value: v3() }, dent: { value: new T.Vector4(9, 9, 9, .05) }, L: { value: v3(-.6, .75, .35).normalize() }, tex: { value: strands } };
 const bigGeo = new T.IcosahedronGeometry(1, 22), smallGeo = new T.IcosahedronGeometry(1, 10), fs = new Float32Array(FS).map((_, i) => i / (FS - 1));
@@ -245,7 +216,10 @@ const fur = (parent, [x, y, z], [a, b, c], len, plane = [0, 0, 0, -1], small) =>
 const CHEEKS = [-1, 1].map(s => ({ x: s * .118, y: .385, z: 0, a: .185, b: .225, c: .23 }));
 fur(dog.g, [-.06, .43, -.3], [.23, .22, .36], .04);
 for (const c of CHEEKS) fur(dog.hips, [c.x, c.y, c.z], [c.a, c.b, c.c], .036, [0, -.75, .8, -.08]);
-for (const s of [-1, 1]) { fur(dog.hips, [s * .165, .17, .03], [.07, .17, .082], .034, [0, -.5, .6, .35], 1); fur(dog.g, [s * .17, .036, .075], [.066, .034, .085], .02, [0, 0, 0, 1], 1); }
+dog.legs = [];
+for (const [z, up] of [[.02, dog.hips], [-.56, dog.g]]) for (const s of [-1, 1]) { // each leg swings from its hip or shoulder
+  const l = new T.Group(); l.position.set(s * (z > 0 ? .15 : .12), .33, z); up.add(l); fur(l, [0, -.15, 0], [.068, .17, .08], .032, [0, -.5, .6, .35], 1); fur(l, [0, -.294, .035], [.06, .034, .078], .02, [0, 0, 0, 1], 1); l.phase = (z > 0 ? 0 : 2.4) + s * .35; dog.legs.push(l);
+}
 { // tail pivots at its base; rotation.z sweeps it like a wiper
   dog.tail.position.set(0, .575, .15);
   for (let i = 0; i < 7; i++) { const u = i / 6; fur(dog.tail, [0, .03 + u * .235, .045 + Math.sin(u * 2.6) * .045], [.034 + Math.sin(u * 2.7) * .02, .045, .036 + Math.sin(u * 2.7) * .018], .024, [0, 0, 0, u > .7 ? 1 : -1], 1); }
@@ -272,6 +246,11 @@ const rump = (x, y) => { let z = null; for (const c of CHEEKS) { const k = 1 - (
 const WIG = [[.01, 1.2], [.024, 1.6], [.038, 2.1], [.05, 2.7]]; // hip wiggle metres, Hz per stage
 const dogFrame = dt => {
   const st = G.stage, d = dog, live = mode === 'play', [amp, hz] = live ? WIG[st] : [.012, 1]; d.ph += dt * hz * Math.PI * 2;
+  const old = DOG.clone(), pace = clamp(run.v / 3.6, 0, 1.4), gal = run.ph * 1.0; // gallop
+  d.leapV -= 5.5 * dt; d.leap = Math.max(0, d.leap + d.leapV * dt); if (!d.leap) d.leapV = Math.max(0, d.leapV); d.lane += dt * [.7, 1, 1.35, 1.75][st];
+  DOG.x = (Math.sin(d.lane) * .7 + Math.sin(d.lane * 2.3) * .3) * Math.min(.17, halfW(.86) * .2) * (live ? 1 : .4); DOG.y = TOP + Math.max(0, Math.sin(gal * 2)) * .035 * pace + d.leap; DOG.z = -1.08 - run.gap;
+  d.g.position.copy(DOG); d.g.rotation.x = Math.sin(gal * 2 + .8) * .045 * pace; if (ball.state === 'free') ball.pos.add(DOG).sub(old);
+  d.legs.forEach(l => l.rotation.x = Math.sin(gal * 2 + l.phase) * .75 * Math.min(1, pace) - (d.leap > .02 ? .35 : 0));
   d.hopV += (-d.hop * 260 - d.hopV * 9) * dt; d.hop += d.hopV * dt;
   d.off.set(Math.sin(d.ph) * amp, Math.abs(Math.sin(d.ph)) * amp * .35 + d.hop, 0); d.hips.position.copy(d.off); d.hips.rotation.z = 0;
   const vx = d.off.x - d.last.x; if (dt > 0) furU.lag.value.lerp(v3(-vx / dt * 2.2, -(d.off.y - d.last.y) / dt * 1.6, 0).clampLength(0, 1.3), 1 - Math.exp(-14 * dt));
@@ -462,7 +441,8 @@ class Arm {
     rest.x += look.yaw * -.06 * this.side; rest.y += look.pitch * .05;
     const n = .0011 + nerves * .0022, a = time + this.seed; // breathing sway plus adrenaline tremor
     rest.y += Math.sin(a * 1.9) * .004 + Math.sin(a * 53) * n * .5; rest.x += Math.sin(a * 1.3) * .003 + Math.sin(a * 61) * n * .5;
-    let pose = POSE.rest, roll = this.side < 0 ? -.12 : -.4, bend = this.side < 0 ? .18 : .3, elbow = v3(this.side < 0 ? wide + .035 : wide + .13, -.4, -.12).add(EYE), stiff = 95, damp = 15, k = 420;
+    const pump = Math.sin(run.ph + (this.side < 0 ? 0 : Math.PI)) * Math.min(1, run.v / 4) * (calm ? .3 : 1); rest.y += pump * .02; rest.z -= pump * .035; // arms pump as you run
+  let pose = POSE.rest, roll = this.side < 0 ? -.12 : -.4, bend = this.side < 0 ? .18 : .3, elbow = v3(this.side < 0 ? wide + .035 : wide + .13, -.4, -.12).add(EYE), stiff = 95, damp = 15, k = 420;
     if (s === 'lunge' || s === 'close') {
       const tx = this.target.x, ty = this.target.y; roll = -.45; bend = .12; pose = s === 'lunge' ? POSE.reach : this.hit ? POSE.grip : POSE.empty; k = s === 'lunge' ? 900 : this.hit ? 2600 : 1100;
       elbow = v3(clamp(tx + .16, .1, .6), lerp(EYE.y - .42, ty - .28, .6), -.32);
@@ -579,18 +559,19 @@ const grab = () => {
   if (!a) return;
   ray.setFromCamera({ x: look.x, y: look.y }, cam0); ray.far = 9;
   const s = project(ball.pos), close = ball.state === 'free' && Math.hypot(s.x - (look.x + 1) / 2 * innerWidth, s.y - (1 - look.y) / 2 * innerHeight) < innerHeight * .2;
-  const depth = close ? -ball.pos.z : .8, p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, depth / -ray.ray.direction.z); p.y = Math.max(p.y, TOP + .02);
+  const depth = close ? Math.min(1.12, -ball.pos.z) : .8, p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, depth / -ray.ray.direction.z); p.y = Math.max(p.y, TOP + .02);
   G.tries++; a.early = onTarget() && !sightBlocked(); a.lunge(p); a.hit = false; S.whoosh(relPos(p));
 };
 const contact = a => {
   const p = v3(a.target.x * a.side, a.target.y, a.target.z), wall = ball.state === 'free' ? sightBlocked() : null, on = onTarget();
-  a.hit = ball.state === 'free' && (a.early || (on && !wall)); a.state = 'close'; a.t = 0; trauma = Math.max(trauma, a.hit ? .55 : .2);
+  const far = on && run.gap > FAR; a.hit = !far && ball.state === 'free' && (a.early || (on && !wall)); a.state = 'close'; a.t = 0; trauma = Math.max(trauma, a.hit ? .55 : .2);
   if (a.hit) {
     G.hits++; G.streak++; G.top = Math.max(G.top, G.streak); G.since = 0; G.per[G.stage]++; const m = multOf(G.streak); G.score += m;
     a.target.copy(ball.pos); a.target.x *= a.side; ball.state = 'held'; ball.arm = a; ball.t = 0; ball.goal = .86; ball.squash = .9; shed(ball.pos, 26, 1.1);
     S.grab(relPos(ball.pos), G.streak); pop(ball.pos, '+' + m); burst.position.copy(ball.pos); burst.quaternion.copy(cam.quaternion); burstT = 0; nextBall = .24; dog.hopV = .9; if (G.streak % 3 === 0) S.bark(relPos(dog.head.getWorldPosition(v3())));
   } else {
-    G.streak = 0; S.miss(relPos(p)); pop(p, on && wall ? (wall.tail ? 'Tail!' : 'Hidden') : 'Missed', 1);
+    G.streak = 0; run.hold = Math.max(run.hold, .45); run.want = Math.max(run.want, .5); // a miss makes you stumble
+    S.miss(relPos(p)); pop(p, far ? 'Too far!' : on && wall ? (wall.tail ? 'Tail!' : 'Hidden') : 'Missed', 1);
     const near = wall && on && !wall.tail ? wall : props.find(q => Math.hypot(q.g.position.x - p.x, q.g.position.z - p.z) < q.r + .05 && p.y < TOP + q.h); if (near) { near.wv += (a.side < 0 ? -1 : 1) * 2.2; S.knock(relPos(p)); }
     if (Math.abs(p.x) < .3) { dog.hopV = .45; if (Math.random() < .5) S.bark(relPos(dog.head.getWorldPosition(v3()))); }
     if (ball.state === 'free') think(STAGES[G.stage]);
@@ -601,7 +582,7 @@ const contact = a => {
 /* ---------- Flow ---------- */
 const show = id => ['intro', 'hold', 'end'].forEach(k => $(k).hidden = k !== id);
 const setMode = m => { mode = m; document.body.className = m === 'play' ? 'playing live' : m === 'pause' ? 'live' : ''; };
-const start = () => { S.init(); G = fresh(); balls.forEach(b => { b.state = 'off'; b.goal = 0; b.size = 0; }); arms.forEach(a => a.state = 'idle'); spawn(); setMode('play'); show(); hud(); toast('Clean up Blacky!'); beat = 0; };
+const start = () => { S.init(); G = fresh(); balls.forEach(b => { b.state = 'off'; b.goal = 0; b.size = 0; }); arms.forEach(a => a.state = 'idle'); spawn(); setMode('play'); show(); hud(); toast('Chase him!'); beat = 0; run.gap = run.want = 0; run.hold = 0; run.burst = 6; };
 const pause = () => { if (mode !== 'play') return; setMode('pause'); show('hold'); S.sleep(true); $('resume').focus(); };
 const resume = () => { setMode('play'); show(); S.sleep(false); };
 const finish = () => {
@@ -630,7 +611,7 @@ addEventListener('resize', size); size();
 
 /* ---------- Frame ---------- */
 const step = dt => {
-  dogFrame(dt); drive(dt); props.forEach(p => { p.wv += (-p.w * 190 - p.wv * 7) * dt; p.w += p.wv * dt; p.g.rotation.z = p.w * .12; });
+  street(dt); dogFrame(dt); drive(dt); props.forEach(p => { p.wv += (-p.w * 190 - p.wv * 7) * dt; p.w += p.wv * dt; p.g.rotation.z = p.w * .12; });
   for (const a of arms) { a.frame(dt, clock, mode === 'play' ? .25 + G.time / ROUND * .75 : .1); if (a.state === 'lunge' && a.t >= REACH) contact(a); }
   for (const b of balls) {
     if (b.state === 'held') {
@@ -649,7 +630,8 @@ const frame = now => {
   requestAnimationFrame(frame); const real = Math.max(0, (now - prev) / 1000); prev = now; if (mode === 'pause') return renderer.render(scene, cam);
   const dt = Math.min(real, .1); clock += dt;
   if (mode === 'play') {
-    G.time += real; G.since += real; // the round runs on the wall clock, never on frame count
+    G.time += real; if (run.gap < FAR) G.since += real; // the streak fuse waits while he is out of reach
+    // the round runs on the wall clock, never on frame count
     if (G.since > QUICK && G.streak) G.streak = 0;
     const sec = Math.max(0, Math.ceil(ROUND - G.time)), stage = Math.min(3, Math.floor(G.time / STAGE));
     if (stage > G.stage) { G.stage = stage; toast(['', 'Faster!', 'Even faster!', 'Final 15!'][stage]); S.beep(2); if (ball.state === 'free') ball.r = STAGES[stage].r; }
@@ -663,11 +645,10 @@ const frame = now => {
   const n = Math.max(1, Math.ceil(dt / .009)); for (let i = 0; i < n; i++) step(dt / n);
   if (ball.state === 'free' && Math.random() < ball.vel.length() * dt * 9) shed(ball.pos, 1, .12);
   look.yaw += (-look.x * .075 - look.yaw) * (1 - Math.exp(-7 * dt)); look.pitch += (look.y * .045 - look.pitch) * (1 - Math.exp(-7 * dt));
-  cam.position.copy(EYE); cam.position.y += Math.sin(clock * 1.9) * .0025; cam.rotation.set(PITCH + look.pitch, look.yaw, 0); cam.updateMatrixWorld();
+  cam.position.copy(EYE); const jog = calm ? 0 : Math.min(1, run.v / 4); cam.position.y += Math.abs(Math.sin(run.ph)) * .016 * jog; cam.position.x += Math.sin(run.ph) * .009 * jog; cam.rotation.set(PITCH + look.pitch, look.yaw, Math.sin(run.ph) * .007 * jog); cam.updateMatrixWorld();
   cam0.copy(cam); cam0.updateMatrixWorld(); // unshaken camera used for aiming
   trauma = Math.max(0, trauma - dt * 2.4); shakeT += dt * 34; if (!calm) { const k = trauma * trauma * .05; cam.rotation.x += Math.sin(shakeT * 1.3) * k; cam.rotation.y += Math.sin(shakeT * 1.7 + 1) * k; cam.rotation.z += Math.sin(shakeT * 1.1 + 2) * k * 1.4; }
   burstT += dt * 3.2; burst.visible = burstT < 1; if (burst.visible) { burst.scale.setScalar(.03 + ease(burstT) * .13); burst.material.opacity = 1 - burstT; }
-  if (!calm) { drum.rotation.z -= dt * 3; socks.forEach((s, i) => { s.rotation.z = Math.sin(clock * 1.3 + i) * .035; s.rotation.x = Math.sin(clock * 1.7 + i * 2) * .06; }); }
   $('ring').style.transform = `translate(${(look.x + 1) / 2 * innerWidth}px,${(1 - look.y) / 2 * innerHeight}px)`;
   S.frame(relPos(ball.pos), ball.vel.length(), clamp(G.time / ROUND * .7 + G.streak * .04, 0, 1), mode === 'play' && ball.state === 'free');
   // drop resolution on slow machines; resizing clears the canvas, so it happens before drawing
@@ -677,6 +658,6 @@ const frame = now => {
 document.fonts?.load('40px "Lilita One"').catch(() => {});
 spawn();
 $('start').disabled = false; $('start').textContent = 'Start grabbing';
-window.dingleberry = { get g() { return G; }, get ball() { return ball; }, get mode() { return mode; }, arms, look, project, STAGES, step, dog, brain }; // for tests and tinkering
+window.dingleberry = { get g() { return G; }, get ball() { return ball; }, get mode() { return mode; }, arms, look, project, STAGES, step, dog, brain, run }; // for tests and tinkering
 requestAnimationFrame(t => { prev = t; frame(t); });
 })();

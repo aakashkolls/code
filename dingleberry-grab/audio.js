@@ -13,7 +13,7 @@ window.Sound = (() => {
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    // Small tiled room: a few discrete early reflections, then a short, darkening tail.
+    // Open street: faint reflections off the houses and a thin tail.
     const n = ac.sampleRate * .7 | 0, ir = ac.createBuffer(2, n, ac.sampleRate);
     for (let c = 0; c < 2; c++) {
       const x = ir.getChannelData(c); let lp = 0;
@@ -25,16 +25,14 @@ window.Sound = (() => {
       [.0061, .0094, .0137, .0192, .0271].forEach((t, k) => { x[(t + c * .0011 * (k + 1)) * ac.sampleRate | 0] += .55 / (k + 1); });
     }
     room = ac.createConvolver(); room.buffer = ir;
-    const wet = ac.createGain(); wet.gain.value = .38; room.connect(wet).connect(out);
+    const wet = ac.createGain(); wet.gain.value = .13; room.connect(wet).connect(out);
 
     // The target's continuous rustle: two noise bands whose level follows its speed.
     const p = pan(0, 0, -1), g = ac.createGain(), bp = filt('bandpass', 3400, .8), hp = filt('highpass', 1500, .5);
     g.gain.value = 0; loop().connect(bp).connect(hp).connect(g).connect(p);
     rustle = { p, g, bp };
-    // Dryer hum, back right.
-    const hum = ac.createGain(), hp2 = pan(.8, 0, -1.6), lf = ac.createOscillator(), lg = ac.createGain();
-    hum.gain.value = .05; lf.frequency.value = .9; lg.gain.value = .02; lf.connect(lg).connect(hum.gain); lf.start();
-    loop().connect(filt('lowpass', 170, 1)).connect(hum).connect(hp2);
+    // Wind past both ears.
+    for (const x of [-1, 1]) { const w = ac.createGain(), lf = ac.createOscillator(), lg = ac.createGain(); w.gain.value = .05; lf.frequency.value = .23 + x * .06; lg.gain.value = .025; lf.connect(lg).connect(w.gain); lf.start(); loop().connect(filt('lowpass', 620, .6)).connect(w).connect(pan(x * .4, 0, -.1)); }
   };
   const loop = () => { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.start(0, Math.random()); return s; };
   const filt = (type, f, q) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
@@ -73,7 +71,7 @@ window.Sound = (() => {
       rustle.g.gain.setTargetAtTime(active ? Math.min(.5, speed * .26) * flutter : 0, t, .02);
       rustle.bp.frequency.setTargetAtTime(2400 + speed * 1300, t, .03);
       if (active && t > breathAt) {
-        const len = 2.7 - effort * 1.65, v = .05 + effort * .11, mouth = [0, -.1, -.07];
+        const len = 1.9 - effort * .95, v = .05 + effort * .11, mouth = [0, -.1, -.07];
         puff({ dur: len * .4, f0: 1100, f1: 1900, q: .9, vol: v * .8, pos: mouth, attack: .7 });
         puff({ dur: len * .4, f0: 1700, f1: 2600, q: 2, vol: v * .25, pos: mouth, attack: .6 });
         puff({ at: len * .47, dur: len * .5, f0: 900, f1: 380, q: .8, vol: v * 1.25, pos: mouth, attack: .22 });
@@ -93,6 +91,8 @@ window.Sound = (() => {
     bounce(pos) { tone({ f0: 160, f1: 90, dur: .07, vol: .25, pos }); puff({ dur: .05, f0: 1800, f1: 700, vol: .2, pos, attack: .1 }); },
     bark(pos) { for (const at of [0, .2]) { tone({ at, f0: 560, f1: 230, dur: .13, vol: .32, pos, type: 'sawtooth' }); puff({ at, dur: .12, f0: 1300, f1: 600, q: 1.5, vol: .7, pos, attack: .1 }); } },
     swish(pos) { puff({ dur: .4, f0: 700, f1: 1500, q: .8, vol: .3, pos, attack: .5 }); },
+    step(x, v) { puff({ dur: .09, f0: 420, f1: 130, q: .7, vol: .4 * v, pos: [x, -.48, -.1], attack: .06 }); puff({ at: .015, dur: .07, f0: 3200, f1: 1800, q: .8, vol: .09 * v, pos: [x, -.48, -.1] }); for (const at of [.05, .12]) puff({ at, dur: .04, f0: 700, f1: 260, vol: .16 * v, pos: [x, -.45, -1.1], attack: .1 }); },
+    crunch(pos) { for (let i = 0; i < 9; i++) puff({ at: i * .028, dur: .06, f0: 2600 + Math.random() * 2600, f1: 1700, q: 1.2, vol: .3, pos, attack: .15 }); },
     knock(pos) { tone({ f0: 310, f1: 210, dur: .09, vol: .4, pos, type: 'triangle' }); },
     beep(n = 1) { for (let i = 0; i < n; i++) tone({ at: i * .13, f0: 2050, dur: .07, vol: .13, pos: [-.25, -.25, -.4], type: 'square' }); },
     heart() { tone({ f0: 62, f1: 42, dur: .13, vol: .7, pos: [0, -.3, 0] }); tone({ at: .17, f0: 54, f1: 38, dur: .15, vol: .5, pos: [0, -.3, 0] }); },
