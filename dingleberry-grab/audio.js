@@ -91,6 +91,8 @@ window.Sound = (() => {
     },
     squeak(pos) { tone({ f0: 1100 + Math.random() * 500, f1: 1900 + Math.random() * 500, dur: .06, vol: .07, pos }); },
     bounce(pos) { tone({ f0: 160, f1: 90, dur: .07, vol: .25, pos }); puff({ dur: .05, f0: 1800, f1: 700, vol: .2, pos, attack: .1 }); },
+    bark(pos) { for (const at of [0, .2]) { tone({ at, f0: 560, f1: 230, dur: .13, vol: .32, pos, type: 'sawtooth' }); puff({ at, dur: .12, f0: 1300, f1: 600, q: 1.5, vol: .7, pos, attack: .1 }); } },
+    swish(pos) { puff({ dur: .4, f0: 700, f1: 1500, q: .8, vol: .3, pos, attack: .5 }); },
     knock(pos) { tone({ f0: 310, f1: 210, dur: .09, vol: .4, pos, type: 'triangle' }); },
     beep(n = 1) { for (let i = 0; i < n; i++) tone({ at: i * .13, f0: 2050, dur: .07, vol: .13, pos: [-.25, -.25, -.4], type: 'square' }); },
     heart() { tone({ f0: 62, f1: 42, dur: .13, vol: .7, pos: [0, -.3, 0] }); tone({ at: .17, f0: 54, f1: 38, dur: .15, vol: .5, pos: [0, -.3, 0] }); },

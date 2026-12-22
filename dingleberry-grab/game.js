@@ -94,7 +94,7 @@ const rbox = (w, h, d, r) => {
 const prop = (x, z, r, h) => { const g = new T.Group(); g.position.set(x, TOP, z); scene.add(g); const p = { g, r, h, w: 0, wv: 0, dir: 1 }; props.push(p); return g; };
 const lathe = (pts, mat, parent, seg = 40) => mesh(new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), seg), mat, 0, 0, 0, parent);
 { // folded towels
-  const g = prop(-.47, -.83, .15, .235); let y = 0;
+  const g = prop(-.56, -.86, .15, .235); let y = 0;
   [['#d8402f', .062], ['#fff6e6', .055], ['#e8a13a', .06], ['#d8402f', .05]].forEach(([c, h], i) => {
     const m = std(c, .95, { bumpMap: terry, bumpScale: 3 });
     for (const k of [0, 1]) { const t = mesh(rbox(.27 - i * .008, h * .5, .2, h * .235), m, rnd(-.006, .006), y + h * (.25 + k * .5), 0, g); t.rotation.y = rnd(-.03, .03); }
@@ -102,7 +102,7 @@ const lathe = (pts, mat, parent, seg = 40) => mesh(new T.LatheGeometry(pts.map(p
   });
 }
 { // detergent bottle
-  const g = prop(.2, -.8, .075, .29), m = std('#ffc92e', .28);
+  const g = prop(.43, -.8, .075, .29), m = std('#ffc92e', .28);
   const b = lathe([[0, 0], [.066, 0], [.074, .008], [.076, .05], [.074, .15], [.066, .19], [.04, .222], [.029, .235], [.029, .25]], m, g); b.scale.z = .68;
   const cap = lathe([[0, .3], [.03, .3], [.035, .294], [.037, .244], [.03, .242]], std('#d8402f', .35), g); cap.scale.z = .9;
   const lab = canvasTex(512, 256, (c, w, h) => {
@@ -112,12 +112,12 @@ const lathe = (pts, mat, parent, seg = 40) => mesh(new T.LatheGeometry(pts.map(p
   const l = mesh(new T.CylinderGeometry(.0755, .077, .1, 40, 1, true, -.95, 1.9), std('#fff', .4, { map: lab }), 0, .1, 0, g); l.scale.z = .69; g.rotation.y = -.12;
 }
 { // jar of clothes pegs
-  const g = prop(-.13, -.92, .06, .16);
+  const g = prop(-.33, -.62, .06, .16);
   lathe([[0, 0], [.05, 0], [.056, .006], [.056, .1], [.048, .118], [.05, .128]], new T.MeshPhysicalMaterial({ color: '#dff2f5', roughness: .06, transparent: true, opacity: .32, side: T.DoubleSide, depthWrite: false }), g).castShadow = false;
   for (let i = 0; i < 13; i++) { const a = i * 2.4, m = mesh(rbox(.011, .075, .009, .002), std(['#d8402f', '#ffc92e', '#d9ab74', '#2b7fb0'][i % 4], .6), Math.cos(a) * .026, .05 + (i % 5) * .017, Math.sin(a) * .026, g); m.rotation.set(rnd(-.5, .5), a, rnd(-.5, .5)); }
 }
 { // potted plant
-  const g = prop(.52, -.9, .09, .27);
+  const g = prop(.66, -.95, .09, .27);
   lathe([[0, 0], [.055, 0], [.075, .1], [.08, .1], [.08, .118], [.07, .118], [.066, .1], [0, .1]], std('#c8623f', .8), g);
   const s = new T.Shape(); s.moveTo(0, 0); s.bezierCurveTo(.034, .03, .03, .09, 0, .13); s.bezierCurveTo(-.03, .09, -.034, .03, 0, 0);
   const lg = new T.ShapeGeometry(s, 10), p = lg.attributes.position;
@@ -181,8 +181,8 @@ class Fuzz {
       for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){vec3 k=floor(q-.5)+vec3(x,y,z);vec3 h=h3(k);float d=length(k+.2+h*.6-q);if(d<best){best=d;id=k;}}
       float len=.45+.55*h1(id+5.);
       if(vS>.04&&(vS>len||best>.62*(1.-vS/len*.8)))discard;
-      vec3 col=mix(vec3(.10,.045,.018),vec3(.50,.27,.12),pow(vS,.7));float r=h1(id+31.);
-      col=mix(col,vec3(.72,.48,.27),step(.8,r)*vS);col=mix(col,vec3(.62,.70,.74),step(.965,r)*vS);col=mix(col,vec3(.75,.16,.1),step(.988,r));
+      vec3 col=mix(vec3(.17,.075,.026),vec3(.86,.50,.22),pow(vS,.7));float r=h1(id+31.);
+      col=mix(col,vec3(1.,.74,.42),step(.8,r)*vS);col=mix(col,vec3(.62,.70,.74),step(.965,r)*vS);col=mix(col,vec3(.75,.16,.1),step(.988,r));
       float d=clamp(dot(normalize(vN),L)*.6+.4,0.,1.);
       col*=(mix(vec3(.42,.5,.6),vec3(1.9,1.65,1.3),d*d))*(.35+.75*vS);
       gl_FragColor=vec4(col,1.);
@@ -213,6 +213,76 @@ class Fuzz {
     for (const e of this.eyes) { e.scale.set(wide, wide * b, wide); e.p.position.x = clamp(look.x, -1, 1) * .07; e.p.position.y = clamp(look.y, -1, 1) * .07; }
   }
 }
+/* ---------- The dog: Blacky, a black labradoodle seen from behind, built from furry ellipsoids ---------- */
+const strands = (() => { const n = 256, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y += 2) for (let x = 0; x < n; x += 2) { const h = 40 + Math.random() * 215; for (const [a, b, k] of [[0, 0, 1], [1, 0, .8], [0, 1, .8], [1, 1, .5]]) { const i = ((y + b) * n + x + a) * 4; d[i] = h * k; d[i + 1] = Math.random() * 255; d[i + 3] = 255; } }
+  const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; })();
+const DOG = v3(0, TOP, -1.08), dog = { g: new T.Group(), hips: new T.Group(), tail: new T.Group(), head: new T.Group(), off: v3(), last: v3(), ph: 0, hop: 0, hopV: 0, swipe: 0, dir: 1, next: 2 };
+dog.g.position.copy(DOG); dog.g.add(dog.hips, dog.head); dog.hips.add(dog.tail); scene.add(dog.g);
+const FS = 16, furU = { lag: { value: v3() }, dent: { value: new T.Vector4(9, 9, 9, .05) }, L: { value: v3(-.6, .75, .35).normalize() }, tex: { value: strands } };
+const bigGeo = new T.IcosahedronGeometry(1, 22), smallGeo = new T.IcosahedronGeometry(1, 10), fs = new Float32Array(FS).map((_, i) => i / (FS - 1));
+const COAT = '#1b1819', FLUFF = '#241e1d';
+// plane [x,y,z,d]: fur turns to the lighter fluff where dot(xyz, part-local direction) + d > 0
+const fur = (parent, [x, y, z], [a, b, c], len, plane = [0, 0, 0, -1], small) => {
+  const src = small ? smallGeo : bigGeo, geo = new T.InstancedBufferGeometry(); geo.index = src.index; geo.setAttribute('position', src.attributes.position); geo.setAttribute('shell', new T.InstancedBufferAttribute(fs, 1)); geo.instanceCount = FS;
+  const m = new T.Mesh(geo, new T.ShaderMaterial({
+    uniforms: { ...furU, rad: { value: v3(a, b, c) }, len: { value: len }, plane: { value: new T.Vector4(...plane) }, c1: { value: new Color(COAT) }, c2: { value: new Color(FLUFF) } },
+    vertexShader: `attribute float shell;uniform vec3 lag,rad;uniform vec4 dent;uniform float len;varying vec3 vD,vN;varying float vS,vC;${NOISE}
+    void main(){vec3 d=position;vD=d;vS=shell;vec3 n=normalize(d/rad);vec3 cp=d*rad*62.+position.yzx*3.;vC=vn(cp)*.65+vn(cp*2.1)*.35;vec4 w=modelMatrix*vec4(d*rad+n*len*(shell*(.45+vC*1.1)+vC*.35),1.);
+    w.xyz+=(vec3(0.,-.4,0.)+lag)*len*shell*shell;vec3 q=w.xyz-dent.xyz;float l=length(q);w.xyz+=q/max(l,.001)*smoothstep(dent.w*1.7,0.,l)*dent.w*.5*shell;
+    vN=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `varying vec3 vD,vN;varying float vS,vC;uniform vec3 L,c1,c2,rad;uniform vec4 plane;uniform sampler2D tex;
+    void main(){vec3 d=normalize(vD);vec2 uv=d.z>-.2?d.xy/(1.+d.z):d.xy/(1.-d.z)+.37;uv*=max(rad.x,rad.y)*4.2;float a=vC*13.+vS*5.5;uv+=vec2(cos(a),sin(a))*vS*.016;
+    vec4 t=texture2D(tex,uv),k=texture2D(tex,uv*.09);if(vS>.02&&t.r<vS*.9+.03)discard;
+    float m=smoothstep(-.12,.12,dot(plane.xyz,d)+plane.w+(k.r-.5)*.3);vec3 col=mix(c1,c2,m)*(.82+.3*t.g)*(.42+.62*vS)*(.45+.95*vC);
+    float l=clamp(dot(normalize(vN),L)*.62+.38,0.,1.);col*=mix(vec3(.6,.7,.9),vec3(2.1,1.95,1.75),l*l);col+=vec3(.13,.098,.078)*pow(l,3.)*vS*vS*smoothstep(.35,.8,vC)*(.4+.9*t.g);
+    gl_FragColor=vec4(col,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }` }));
+  m.position.set(x, y, z); m.frustumCulled = false; m.raycast = () => {}; parent.add(m);
+  const core = new T.Mesh(smallGeo, new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); core.scale.set(a + len * .5, b + len * .5, c + len * .5); core.position.copy(m.position); core.castShadow = true; parent.add(core); return m;
+};
+const CHEEKS = [-1, 1].map(s => ({ x: s * .118, y: .385, z: 0, a: .185, b: .225, c: .23 }));
+fur(dog.g, [-.06, .43, -.3], [.23, .22, .36], .04);
+for (const c of CHEEKS) fur(dog.hips, [c.x, c.y, c.z], [c.a, c.b, c.c], .036, [0, -.75, .8, -.08]);
+for (const s of [-1, 1]) { fur(dog.hips, [s * .165, .17, .03], [.07, .17, .082], .034, [0, -.5, .6, .35], 1); fur(dog.g, [s * .17, .036, .075], [.066, .034, .085], .02, [0, 0, 0, 1], 1); }
+{ // tail pivots at its base; rotation.z sweeps it like a wiper
+  dog.tail.position.set(0, .575, .15);
+  for (let i = 0; i < 7; i++) { const u = i / 6; fur(dog.tail, [0, .03 + u * .235, .045 + Math.sin(u * 2.6) * .045], [.034 + Math.sin(u * 2.7) * .02, .045, .036 + Math.sin(u * 2.7) * .018], .024, [0, 0, 0, u > .7 ? 1 : -1], 1); }
+}
+{ // head looking back over its shoulder
+  const h = dog.head; h.position.set(-.5, .66, -.36); h.rotation.y = .42; h.scale.setScalar(1.1);
+  fur(dog.g, [-.3, .52, -.42], [.17, .16, .15], .035, undefined, 1);
+  fur(dog.g, [-.4, .59, -.39], [.1, .1, .1], .032, undefined, 1);
+  const col = mesh(new T.TorusGeometry(.136, .0125, 12, 56), std('#e8284f', .5), -.4, .59, -.39, dog.g); col.scale.z = 1.7; col.quaternion.setFromUnitVectors(v3(0, 0, 1), v3(-.2, .14, .06).normalize());
+  fur(h, [0, 0, 0], [.1, .1, .1], .024, undefined, 1); // skull, then a tousled topknot, long bearded muzzle and brows
+  for (const [x, y, z, q] of [[0, .1, .03, .05], [-.045, .09, .045, .034], [.05, .095, .03, .036], [.015, .125, .0, .036]]) fur(h, [x, y, z], [q, q * .7, q], .04, undefined, 1);
+  fur(h, [0, -.032, .125], [.05, .044, .1], .017, [0, .5, .5, .15], 1); fur(h, [0, -.075, .135], [.046, .034, .078], .03, [0, 0, .6, -.3], 1);
+  for (const s of [-1, 1]) fur(h, [s * .043, .056, .092], [.026, .012, .018], .016, undefined, 1);
+  const blk = std('#0d0b0b', .22), nose = mesh(new T.SphereGeometry(.033, 24, 18), blk, 0, -.012, .238, h); nose.scale.set(1.2, .88, .75);
+  for (const s of [-1, 1]) mesh(new T.SphereGeometry(.0085, 12, 10), std('#000', .9), s * .015, -.006, .0275, nose);
+  for (const s of [-1, 1]) {
+    const e = mesh(new T.SphereGeometry(.0195, 20, 16), std('#4a2812', .1), s * .049, .03, .108, h), pu = mesh(new T.SphereGeometry(.0115, 14, 12), blk, 0, 0, .0105, e); mesh(new T.SphereGeometry(.005, 8, 8), new T.MeshBasicMaterial({ color: '#fff' }), -.006, .008, .011, pu);
+    const ear = fur(h, [s * .122, -.045, -.005], [.026, .125, .055], .036, [0, 0, 0, 1], 1); ear.rotation.z = s * .16;
+  }
+  const tongue = mesh(smallGeo, std('#e2717b', .4), 0, -.118, .185, h); tongue.scale.set(.021, .036, .008); tongue.rotation.x = -.25; dog.tongue = tongue;
+}
+// height of the fur surface (world z) at dog-local x,y; null when off the rump
+const rump = (x, y) => { let z = null; for (const c of CHEEKS) { const k = 1 - ((x - c.x) / c.a) ** 2 - ((y - c.y) / c.b) ** 2; if (k > 0) z = Math.max(z ?? -9, c.z + c.c * Math.sqrt(k)); } return z; };
+const WIG = [[.01, 1.2], [.024, 1.6], [.038, 2.1], [.05, 2.7]]; // hip wiggle metres, Hz per stage
+const dogFrame = dt => {
+  const st = G.stage, d = dog, live = mode === 'play', [amp, hz] = live ? WIG[st] : [.012, 1]; d.ph += dt * hz * Math.PI * 2;
+  d.hopV += (-d.hop * 260 - d.hopV * 9) * dt; d.hop += d.hopV * dt;
+  d.off.set(Math.sin(d.ph) * amp, Math.abs(Math.sin(d.ph)) * amp * .35 + d.hop, 0); d.hips.position.copy(d.off); d.hips.rotation.z = 0;
+  const vx = d.off.x - d.last.x; if (dt > 0) furU.lag.value.lerp(v3(-vx / dt * 2.2, -(d.off.y - d.last.y) / dt * 1.6, 0).clampLength(0, 1.3), 1 - Math.exp(-14 * dt));
+  if (ball.state === 'free') { ball.pos.x += vx; ball.pos.y += d.off.y - d.last.y; } d.last.copy(d.off);
+  // tail: wags upright, then sweeps down across the target zone
+  d.next -= dt; if (d.next < 0) { d.swipe = 1; d.dir = Math.random() < .5 ? -1 : 1; d.next = [3.6, 2.5, 1.8, 1.3][st] * rnd(.8, 1.3); if (live) S.swish(relPos(ball.pos)); }
+  d.swipe = Math.max(0, d.swipe - dt / [.95, .85, .75, .65][st]);
+  d.tail.rotation.z = Math.sin(d.ph * 2) * .42 * (1 - d.swipe) + d.dir * 3.7 * Math.sin(Math.PI * smooth(d.swipe)) ** 1.0; d.tail.rotation.x = .12 - .42 * Math.sin(Math.PI * d.swipe);
+  d.head.rotation.z = Math.sin(d.ph * .5) * .09; d.head.position.y = .66 + d.hop * .5 + Math.sin(clock * 9) * .002; d.tongue.scale.y = .034 + Math.sin(clock * 9) * .004;
+  const b = furU.dent.value; if (ball.state === 'free') b.set(ball.pos.x, ball.pos.y, ball.pos.z, ball.r * 1.15); else b.w = Math.max(.001, b.w * Math.exp(-9 * dt));
+};
 const balls = [new Fuzz(), new Fuzz(), new Fuzz()]; let ball = balls[0];
 
 /* ---------- Hands ---------- */
@@ -451,52 +521,43 @@ const hud = () => {
 };
 
 /* ---------- Target brain ---------- */
-const brain = { to: v3(0, 1.4, -.8), kind: 'dash', t: 0, juke: 1, near: 0, cool: 0, ph: 0 };
-const bounds = z => { const d = -z, w = Math.min(.68, halfW(d) * .84); return { w, lo: TOP + .05, hi: Math.min(1.72, EYE.y + Math.tan(PITCH) * d + halfH(d) * .6) }; };
-const spot = () => { const z = rnd(-.98, -.6), b = bounds(z); return v3(rnd(-b.w, b.w), rnd(b.lo + .06, b.hi), z); };
+const brain = { to: v3(0, .4, 0), kind: 'dash', t: 0, juke: 1, near: 0, cool: 0, ph: 0, h: 0, hv: 0 }; // positions here are relative to the dog's hips
+const spot = () => { for (;;) { const w = Math.min(.27, halfW(.86) * .8), x = rnd(-w, w), y = rnd(.2, .57); if (rump(x * 1.1, .385 + (y - .385) * 1.1) !== null) return v3(x, y, 0); } };
+const local = () => v3(ball.pos.x - DOG.x - dog.off.x, ball.pos.y - DOG.y - dog.off.y, 0);
 const think = st => {
-  const b = brain; b.t = 0; b.juke = st.juke * rnd(.6, 1.4);
-  const vis = props.filter(p => Math.abs(p.g.position.x) < bounds(-.9).w);
-  if (Math.random() < st.hide && vis.length) { const p = pick(vis).g.position, q = vis.find(o => o.g.position === p); b.kind = 'hide'; b.to.set(p.x + rnd(-.02, .02), TOP + q.h * rnd(.35, .85), p.z - q.r - .07); }
-  else if (Math.random() < .28) { b.kind = 'bounce'; b.dir = pick([-1, 1]); }
-  else { b.kind = 'dash'; do b.to.copy(spot()); while (b.to.distanceTo(ball.pos) < .25); }
+  const b = brain, p = local(); b.t = 0; b.juke = st.juke * rnd(.6, 1.4);
+  if (Math.random() < st.hide) { b.kind = 'hide'; b.to.set(rnd(-.03, .03), rnd(.36, .5), 0); dog.next = Math.min(dog.next, .15); } // run under the tail as it sweeps
+  else { b.kind = 'dash'; do b.to.copy(spot()); while (b.to.distanceTo(p) < .16); if (Math.random() < .35) { b.hv = rnd(.7, 1.1); S.bounce(relPos(ball.pos)); } }
   if (Math.random() < .5) S.squeak(relPos(ball.pos));
 };
-const spawn = () => {
-  ball = balls.find(b => b.state === 'off') || ball; const st = STAGES[G.stage], vis = props.filter(p => Math.abs(p.g.position.x) < bounds(-.9).w), p = pick(vis) || props[2];
-  ball.state = 'free'; ball.r = st.r; ball.goal = 1; ball.size = 0; ball.pos.copy(p.g.position); ball.pos.y += p.h * .6; ball.pos.z -= p.r + .06; ball.vel.set(rnd(-.4, .4), 1.1, .1);
-  ball.u.tips.value.forEach(t => t.set(9, 9, 9)); brain.kind = 'dash'; brain.to.copy(spot()); brain.t = 0; brain.near = 0; brain.cool = .5; brain.juke = 1;
+const spawn = () => { // wriggles out from under the tail
+  ball = balls.find(b => b.state === 'off') || ball; const st = STAGES[G.stage];
+  ball.state = 'free'; ball.r = st.r; ball.goal = 1; ball.size = 0; ball.pos.set(DOG.x + dog.off.x + rnd(-.03, .03), DOG.y + dog.off.y + .47, DOG.z + .2); ball.vel.set(0, -.3, 0);
+  ball.u.tips.value.forEach(t => t.set(9, 9, 9)); Object.assign(brain, { kind: 'dash', t: 0, near: 0, cool: .5, juke: 1, h: 0, hv: .5 }); brain.to.copy(spot());
 };
 const drive = dt => {
   const st = STAGES[G.stage], b = brain, B = ball; if (B.state !== 'free') return;
-  b.t += dt; b.juke -= dt; b.cool -= dt; b.ph += dt;
-  const lim = bounds(B.pos.z);
-  if (b.kind === 'bounce') {
-    B.vel.y -= 5.2 * dt; B.vel.x += (b.dir * st.v * .75 - B.vel.x) * 6 * dt; B.vel.z *= Math.exp(-3 * dt);
-    if (B.pos.y < lim.lo && B.vel.y < 0) { B.vel.y = rnd(1.15, 1.75); B.squash = .7; S.bounce(relPos(B.pos)); if (Math.random() < st.wob * .5) b.dir *= -1; }
-    if (b.t > rnd(1.1, 2.2)) think(st);
-  } else if (b.kind === 'rest') {
+  b.t += dt; b.juke -= dt; b.cool -= dt; b.ph += dt; const p = local();
+  if (b.kind === 'rest') {
     B.vel.multiplyScalar(Math.exp(-14 * dt)); B.vel.x += Math.sin(b.ph * 31) * 4 * dt; B.vel.y += Math.cos(b.ph * 27) * 5 * dt; if (b.t > b.wait) think(st);
   } else {
-    const d = b.to.clone().sub(B.pos), l = d.length(); d.divideScalar(l || 1);
+    const d = b.to.clone().sub(p), l = d.length(); d.divideScalar(l || 1);
     const side = v3(-d.y, d.x, 0).multiplyScalar(Math.sin(b.ph * 17) * st.wob * .7 + Math.sin(b.ph * 7.3) * st.wob * .5);
-    const go = d.add(side).multiplyScalar(st.v * (1.25 + .35 * Math.sin(b.ph * 5)));
-    B.vel.lerp(go, 1 - Math.exp(-11 * dt));
-    if (l < .06 || b.t > 1.6) { const hid = b.kind === 'hide'; if (hid || Math.random() < .75) { b.kind = 'rest'; b.t = 0; b.wait = st.rest * rnd(.6, 1.5) + (hid ? .12 : 0); } else think(st); }
+    B.vel.lerp(d.add(side).multiplyScalar(st.v * .85 * (1.25 + .35 * Math.sin(b.ph * 5))), 1 - Math.exp(-11 * dt));
+    if (l < .04 || b.t > 1.4) { const hid = b.kind === 'hide'; if (hid || Math.random() < .75) { b.kind = 'rest'; b.t = 0; b.wait = st.rest * rnd(.6, 1.5) + (hid ? .12 : 0); } else think(st); }
     else if (b.juke < 0 && b.kind === 'dash') think(st);
   }
   // it notices when you hover on it for too long
   const s = project(B.pos), m = { x: (look.x + 1) / 2 * innerWidth, y: (1 - look.y) / 2 * innerHeight };
   b.near = Math.hypot(s.x - m.x, s.y - m.y) < innerHeight * .09 ? b.near + dt : 0;
   if (mode === 'play' && b.near > .55 - G.stage * .1 && b.cool < 0) { think(st); b.cool = 1.1 - G.stage * .15; b.near = 0; }
-  B.pos.addScaledVector(B.vel, dt);
-  if (Math.abs(B.pos.x) > lim.w) { B.pos.x = Math.sign(B.pos.x) * lim.w; B.vel.x *= -.8; b.dir = -Math.sign(B.pos.x); B.squash = .35; }
-  if (B.pos.y < TOP + B.r) { B.pos.y = TOP + B.r; B.vel.y = Math.abs(B.vel.y) * .7; } if (B.pos.y > lim.hi) { B.pos.y = lim.hi; B.vel.y = -Math.abs(B.vel.y) * .6; }
-  B.pos.z = clamp(B.pos.z, -1.12, -.55);
-  for (const p of props) { // slide round objects instead of passing through them
-    const g = p.g.position, dx = B.pos.x - g.x, dz = B.pos.z - g.z, r = p.r + B.r, l = Math.hypot(dx, dz) || .001;
-    if (l < r && B.pos.y < TOP + p.h + B.r * .6) { const k = (r - l) / l; B.pos.x += dx * k; B.pos.z += dz * k; if (B.vel.length() > .8 && Math.abs(p.wv) < .5) { p.wv += Math.sign(-dx) * 1.1; } }
-  }
+  B.vel.z = 0; B.pos.addScaledVector(B.vel, dt);
+  const q = local(); let z = rump(q.x, q.y);
+  for (let i = 0; (z === null || q.y < .18) && i < 40; i++) { q.x *= .96; q.y += (.385 - q.y) * .05; z = rump(q.x, q.y); B.vel.multiplyScalar(.9); } // stay on the fluff
+  const edge = halfW(.86) * .86; if (Math.abs(q.x) > edge) { q.x = Math.sign(q.x) * edge; B.vel.x *= -.5; z = rump(q.x, q.y) ?? z; }
+  B.pos.x = DOG.x + dog.off.x + q.x; B.pos.y = DOG.y + dog.off.y + q.y;
+  b.hv -= 5 * dt; b.h += b.hv * dt; if (b.h < 0) { if (b.hv < -.4) B.squash = .5; b.h = 0; b.hv = 0; } // little hops off the fur
+  B.pos.z += (DOG.z + z + .02 + B.r * .55 + b.h - B.pos.z) * (1 - Math.exp(-30 * dt));
 };
 
 /* ---------- Grabbing ---------- */
@@ -505,7 +566,7 @@ const sightBlocked = () => { // hidden only if the centre and both sides are cov
   let hit = null;
   for (const o of [0, -.8, .8]) {
     const p = ball.pos.clone().addScaledVector(right, o * ball.r), d = p.sub(c), l = d.length(); ray.set(c, d.divideScalar(l)); ray.far = l; let h = null;
-    for (const q of props) if (ray.intersectObject(q.g, true).length) h = q; if (!h) return null; hit = h;
+    for (const q of [...props, { g: dog.tail, tail: 1 }]) if (ray.intersectObject(q.g, true).length) h = q; if (!h) return null; hit = h;
   } return hit;
 };
 const onTarget = () => {
@@ -527,10 +588,11 @@ const contact = a => {
   if (a.hit) {
     G.hits++; G.streak++; G.top = Math.max(G.top, G.streak); G.since = 0; G.per[G.stage]++; const m = multOf(G.streak); G.score += m;
     a.target.copy(ball.pos); a.target.x *= a.side; ball.state = 'held'; ball.arm = a; ball.t = 0; ball.goal = .86; ball.squash = .9; shed(ball.pos, 26, 1.1);
-    S.grab(relPos(ball.pos), G.streak); pop(ball.pos, '+' + m); burst.position.copy(ball.pos); burst.quaternion.copy(cam.quaternion); burstT = 0; nextBall = .24;
+    S.grab(relPos(ball.pos), G.streak); pop(ball.pos, '+' + m); burst.position.copy(ball.pos); burst.quaternion.copy(cam.quaternion); burstT = 0; nextBall = .24; dog.hopV = .9; if (G.streak % 3 === 0) S.bark(relPos(dog.head.getWorldPosition(v3())));
   } else {
-    G.streak = 0; S.miss(relPos(p)); pop(p, on && wall ? 'Hidden' : 'Missed', 1);
-    const near = wall && on ? wall : props.find(q => Math.hypot(q.g.position.x - p.x, q.g.position.z - p.z) < q.r + .05 && p.y < TOP + q.h); if (near) { near.wv += (a.side < 0 ? -1 : 1) * 2.2; S.knock(relPos(p)); }
+    G.streak = 0; S.miss(relPos(p)); pop(p, on && wall ? (wall.tail ? 'Tail!' : 'Hidden') : 'Missed', 1);
+    const near = wall && on && !wall.tail ? wall : props.find(q => Math.hypot(q.g.position.x - p.x, q.g.position.z - p.z) < q.r + .05 && p.y < TOP + q.h); if (near) { near.wv += (a.side < 0 ? -1 : 1) * 2.2; S.knock(relPos(p)); }
+    if (Math.abs(p.x) < .3) { dog.hopV = .45; if (Math.random() < .5) S.bark(relPos(dog.head.getWorldPosition(v3()))); }
     if (ball.state === 'free') think(STAGES[G.stage]);
   }
   hud();
@@ -539,7 +601,7 @@ const contact = a => {
 /* ---------- Flow ---------- */
 const show = id => ['intro', 'hold', 'end'].forEach(k => $(k).hidden = k !== id);
 const setMode = m => { mode = m; document.body.className = m === 'play' ? 'playing live' : m === 'pause' ? 'live' : ''; };
-const start = () => { S.init(); G = fresh(); balls.forEach(b => { b.state = 'off'; b.goal = 0; b.size = 0; }); arms.forEach(a => a.state = 'idle'); spawn(); setMode('play'); show(); hud(); toast('Grab it!'); beat = 0; };
+const start = () => { S.init(); G = fresh(); balls.forEach(b => { b.state = 'off'; b.goal = 0; b.size = 0; }); arms.forEach(a => a.state = 'idle'); spawn(); setMode('play'); show(); hud(); toast('Clean up Blacky!'); beat = 0; };
 const pause = () => { if (mode !== 'play') return; setMode('pause'); show('hold'); S.sleep(true); $('resume').focus(); };
 const resume = () => { setMode('play'); show(); S.sleep(false); };
 const finish = () => {
@@ -568,7 +630,7 @@ addEventListener('resize', size); size();
 
 /* ---------- Frame ---------- */
 const step = dt => {
-  drive(dt); props.forEach(p => { p.wv += (-p.w * 190 - p.wv * 7) * dt; p.w += p.wv * dt; p.g.rotation.z = p.w * .12; });
+  dogFrame(dt); drive(dt); props.forEach(p => { p.wv += (-p.w * 190 - p.wv * 7) * dt; p.w += p.wv * dt; p.g.rotation.z = p.w * .12; });
   for (const a of arms) { a.frame(dt, clock, mode === 'play' ? .25 + G.time / ROUND * .75 : .1); if (a.state === 'lunge' && a.t >= REACH) contact(a); }
   for (const b of balls) {
     if (b.state === 'held') {
@@ -613,8 +675,8 @@ const frame = now => {
   renderer.render(scene, cam);
 };
 document.fonts?.load('40px "Lilita One"').catch(() => {});
-spawn(); ball.size = 1; ball.pos.set(.12, 1.5, -.7);
+spawn();
 $('start').disabled = false; $('start').textContent = 'Start grabbing';
-window.dingleberry = { get g() { return G; }, get ball() { return ball; }, get mode() { return mode; }, arms, look, project, STAGES, step }; // for tests and tinkering
+window.dingleberry = { get g() { return G; }, get ball() { return ball; }, get mode() { return mode; }, arms, look, project, STAGES, step, dog, brain }; // for tests and tinkering
 requestAnimationFrame(t => { prev = t; frame(t); });
 })();
