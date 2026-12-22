@@ -112,6 +112,12 @@ window.Sound = (() => {
       g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.6, t + .03); g.gain.setValueAtTime(.6, t + d * .8); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(am).connect(f).connect(g).connect(p); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); o.onended = () => p.disconnect();
     },
     shine(pos) { [0, 4, 7, 12].forEach((n, i) => tone({ at: i * .055, f0: 1319 * 2 ** (n / 12), dur: .25, vol: .12, pos, type: 'triangle' })); },
+    splash(pos) { puff({ dur: .4, f0: 900, f1: 3600, q: .6, vol: .7, pos, attack: .08 }); for (let i = 0; i < 5; i++) tone({ at: .08 + i * .05, f0: 500 + Math.random() * 700, f1: 1100, dur: .05, vol: .09, pos }); },
+    clang() { [413, 587, 951, 1370].forEach((f, i) => tone({ f0: f, f1: f * .985, dur: .5 - i * .08, vol: .2, pos: [0, -.3, -.4], type: 'triangle' })); puff({ dur: .12, f0: 2600, f1: 900, vol: .6, pos: [0, -.3, -.4], attack: .05 }); },
+    nom(n) { tone({ f0: 660 * 2 ** (n * 2 / 12), dur: .1, vol: .13, pos: [0, -.3, -.3], type: 'triangle' }); puff({ dur: .05, f0: 2400, f1: 1200, vol: .2, pos: [0, -.3, -.4], attack: .1 }); },
+    hop() { tone({ f0: 210, f1: 520, dur: .16, vol: .16, pos: [0, -.4, -.1] }); },
+    power(pos) { [0, 4, 7, 12, 16].forEach((n, i) => tone({ at: i * .06, f0: 523 * 2 ** (n / 12), dur: .2, vol: .16, pos, type: 'square' })); },
+    horn() { [[0, 48], [.18, 48], [.36, 48], [.54, 53]].forEach(([at, n]) => { for (const k of [0, 7, 12]) tone({ at, f0: 440 * 2 ** ((n + k - 69) / 12), dur: n > 50 ? .7 : .15, vol: .2, type: 'sawtooth', pos: [0, .1, -1] }); }); },
     knock(pos) { tone({ f0: 310, f1: 210, dur: .09, vol: .4, pos, type: 'triangle' }); },
     beep(n = 1) { for (let i = 0; i < n; i++) tone({ at: i * .13, f0: 2050, dur: .07, vol: .13, pos: [-.25, -.25, -.4], type: 'square' }); },
     heart() { tone({ f0: 62, f1: 42, dur: .13, vol: .7, pos: [0, -.3, 0] }); tone({ at: .17, f0: 54, f1: 38, dur: .15, vol: .5, pos: [0, -.3, 0] }); },

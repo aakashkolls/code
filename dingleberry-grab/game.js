@@ -78,18 +78,19 @@ const ZONES = [ // one per stage: sky, haze, sun colour, sun power, reflections,
 const LUM = { value: new Color('#fff') }, frosty = [], glass = std('#bfe0ee', .15, { emissive: '#ffc65a', emissiveIntensity: 0 });
 const PACE = [3.6, 4.4, 5.2, 6.2], run = { v: 0, dist: 0, ph: 0, burst: 5, gap: 0, want: 0, hold: 0, step: 0 }; // metres per second for each stage
 const LEAF = ['#d9762b', '#e5a531', '#b8432a', '#c98d3b', '#8c4a25'];
-const strips = [], strip = (w, x, y, tile, tex, rough = .95) => { tex.repeat.set(w / tile, 70 / tile); const m = mesh(new T.PlaneGeometry(w, 70), std('#fff', rough, { map: tex, emissive: '#e9f2fa', emissiveIntensity: 0 }), x, y, -32); frosty.push([m.material, w < 5 ? .45 : w < 10 ? .25 : 1]); m.rotation.x = -Math.PI / 2; m.castShadow = false; strips.push([tex, tile]); };
+const world = new T.Group(); scene.add(world); // slides sideways when you swerve
+const strips = [], strip = (w, x, y, tile, tex, rough = .95) => { tex.repeat.set(w / tile, 70 / tile); const m = mesh(new T.PlaneGeometry(w, 70), std('#fff', rough, { map: tex, emissive: '#e9f2fa', emissiveIntensity: 0 }), x, y, -32); frosty.push([m.material, w < 5 ? .45 : w < 10 ? .25 : 1]); m.rotation.x = -Math.PI / 2; m.castShadow = false; world.add(m); strips.push([tex, tile]); };
 const speck = (g, w, n, cols, a, b) => { for (let i = 0; i < n; i++) { g.fillStyle = pick(cols); g.beginPath(); g.ellipse(Math.random() * w, Math.random() * w, rnd(a, b), rnd(a, b) * .6, Math.random() * 6, 0, 7); g.fill(); } };
 strip(60, -8, TOP - .012, 3, canvasTex(512, 512, (g, w) => { g.fillStyle = '#8fa04a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 9000; i++) { g.strokeStyle = `hsla(${rnd(52, 88)}, 42%, ${rnd(28, 56)}%, .7)`; const x = Math.random() * w, y = Math.random() * w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-4, 4), y - rnd(4, 12)); g.stroke(); } speck(g, w, 60, LEAF, 4, 9); }));
 strip(2.3, 0, TOP, 1.6, canvasTex(512, 512, (g, w) => { g.fillStyle = '#d9cdb8'; g.fillRect(0, 0, w, w); speck(g, w, 5000, ['rgba(120,105,85,.18)', 'rgba(255,255,255,.2)'], 1, 2.5); speck(g, w, 9, LEAF, 6, 10); g.fillStyle = '#9c8f7a'; g.fillRect(0, 0, w, 7); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 7, w, 4); }));
 strip(6, 5.4, TOP + .004, 4, canvasTex(512, 512, (g, w) => { g.fillStyle = '#6c6a72'; g.fillRect(0, 0, w, w); speck(g, w, 7000, ['rgba(30,30,36,.3)', 'rgba(220,215,225,.16)'], 1, 2.2); g.fillStyle = '#f0e2b0'; g.fillRect(w * .485, 0, 14, w * .55); g.fillStyle = '#cfc7b8'; g.fillRect(0, 0, 26, w); }));
-const rolls = [], roll = (g, x, z, span) => { g.position.set(x, TOP, z); g.traverse(o => o.castShadow = false); scene.add(g); rolls.push({ g, z, span }); return g; };
+const rolls = [], roll = (g, x, z, span) => { g.position.set(x, TOP, z); g.traverse(o => o.castShadow = false); world.add(g); rolls.push({ g, z, span }); return g; };
 const blobGeo = (() => { const g = new T.IcosahedronGeometry(1, 3), p = g.attributes.position, v = v3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + .13 * Math.sin(v.x * 7 + v.y * 5) * Math.sin(v.z * 6 + v.y * 4)); p.setXYZ(i, v.x, v.y, v.z); g.attributes.normal.setXYZ(i, ...v.normalize().toArray()); } return g; })(); // round normals, soft foliage
 const leafMats = LEAF.slice(0, 4).map(c => { const m = std(c, .9, { emissive: '#e9f2fa', emissiveIntensity: 0 }); frosty.push([m, .75]); return m; }), bark = std('#5d4433', .95), white = std('#fbf7ee', .7);
 for (let i = 0; i < 14; i++) { // maples either side
   const g = new T.Group(), k = rnd(.85, 1.25), left = i % 2; mesh(new T.CylinderGeometry(.09 * k, .17 * k, 2.3 * k, 10), bark, 0, 1.15 * k, 0, g);
   [[0, 3, 0, 1.15], [-.75, 2.55, .2, .8], [.75, 2.6, -.2, .85], [.1, 2.5, .7, .75]].forEach(([x, y, z, q]) => mesh(blobGeo, leafMats[(i + (q > 1 ? 1 : 0)) % 4], x * k, y * k, z * k, g).scale.setScalar(q * k));
-  roll(g, left ? rnd(-2.5, -1.95) : rnd(9.2, 10.5), -i * 3.4, 47.6);
+  roll(g, left ? rnd(-3.2, -2.7) : rnd(9.2, 10.5), -i * 3.4, 47.6);
 }
 ['#c9705a', '#e9d9a8', '#7fa3b8', '#d8b48a', '#a9b98f'].forEach((c, i) => { // houses behind the fence
   const g = new T.Group(); mesh(new T.BoxGeometry(5.2, 3.2, 5), std(c, .85), 0, 1.6, 0, g);
@@ -103,20 +104,100 @@ for (let i = 0; i < 4; i++) { // parked cars across the road
 }
 for (let i = 0; i < 5; i++) { // hydrants and mailboxes at the kerb
   const g = new T.Group(); if (i % 2) { const m = std('#d8402f', .4); mesh(new T.CylinderGeometry(.1, .12, .5, 16), m, 0, .25, 0, g); mesh(new T.SphereGeometry(.11, 16, 10), m, 0, .5, 0, g); mesh(new T.CylinderGeometry(.05, .05, .34, 12), m, 0, .34, 0, g).rotation.z = Math.PI / 2; }
-  else { mesh(new T.BoxGeometry(.07, .95, .07), white, 0, .47, 0, g); mesh(rbox(.2, .22, .4, .08), std('#2b7fb0', .35), 0, 1.04, 0, g); } roll(g, 1.45, -3 - i * 9.3, 46.5);
+  else { mesh(new T.BoxGeometry(.07, .95, .07), white, 0, .47, 0, g); mesh(rbox(.2, .22, .4, .08), std('#2b7fb0', .35), 0, 1.04, 0, g); } roll(g, 1.7, -3 - i * 9.3, 46.5);
 }
 ['CAUTION:|ZOOMIES', 'SLOW DOWN|BLACKY', 'LOST:|ONE DINGLEBERRY', 'BLACKY|FOR MAYOR', 'BUTT|CROSSING', 'NO DINGLES|PAST HERE'].forEach((t, i) => { // yard signs
   const g = new T.Group(), y = i % 2, tex = canvasTex(512, 320, (c, w, h) => { c.fillStyle = y ? '#fffdf6' : '#ffc92e'; c.fillRect(0, 0, w, h); c.strokeStyle = c.fillStyle = '#14283a'; c.lineWidth = 14; c.strokeRect(16, 16, w - 32, h - 32); c.textAlign = 'center'; t.split('|').forEach((l, k) => { let f = 100; do c.font = `${f -= 4}px "Lilita One",Impact,sans-serif`; while (c.measureText(l).width > w - 80); c.fillText(l, w / 2, 142 + k * 108); }); });
-  mesh(new T.BoxGeometry(.05, .8, .04), white, 0, .4, -.03, g); mesh(new T.BoxGeometry(.95, .6, .03), [white, white, white, white, std('#fff', .6, { map: tex }), white], 0, .85, 0, g); roll(g, -1.62, -6 - i * 7.7, 46.2); g.rotation.y = .22;
+  mesh(new T.BoxGeometry(.05, .8, .04), white, 0, .4, -.03, g); mesh(new T.BoxGeometry(.95, .6, .03), [white, white, white, white, std('#fff', .6, { map: tex }), white], 0, .85, 0, g); roll(g, -2.35, -6 - i * 7.7, 46.2); g.rotation.y = .22;
 });
+const gloveU = { value: 0 };
 const orb = new T.Mesh(new T.CircleGeometry(2.6, 48), new T.MeshBasicMaterial({ fog: false })); orb.position.set(9, 26, -44); scene.add(orb);
 const squirrel = new T.Group(); { // tiny agent of chaos
   const f = std('#a8562a', .9), c = std('#f3dcc0', .9), k = std('#0d0b0b', .15), e = (m, x, y, z, a, b, d) => { const o = mesh(blobGeo, m, x, y, z, squirrel); o.scale.set(a, b, d); return o; };
   e(f, 0, .15, 0, .075, .12, .08); e(c, 0, .14, .035, .05, .09, .06); e(f, 0, .3, .03, .062, .06, .068); e(f, 0, .22, -.12, .055, .16, .06); e(f, 0, .37, -.16, .07, .09, .08);
   for (const x of [-1, 1]) { e(f, x * .04, .365, .02, .016, .034, .014); e(k, x * .03, .315, .085, .012, .014, .01); e(f, x * .035, .17, .085, .018, .02, .04); } e(k, 0, .29, .098, .01, .008, .008); e(std('#7a4a26', .6), 0, .185, .125, .028, .032, .028); squirrel.visible = false; squirrel.scale.setScalar(1.35); scene.add(squirrel);
 }
-const chase = { next: 13, on: 0 };
 const gasTex = canvasTex(128, 128, g => { const k = g.createRadialGradient(64, 64, 4, 64, 64, 62); k.addColorStop(0, 'rgba(255,255,255,.75)'); k.addColorStop(.5, 'rgba(255,255,255,.34)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 128, 128); });
+const chase = { next: 13, on: 0 };
+/* ---------- Dodging: three lanes, things to swerve round or jump ---------- */
+const LANE = .8, me = { lane: 0, x: 0, v: 0, jump: 0, jv: 0, slide: 0, duck: 0, moved: 9 }, road = { next: 9, list: [] };
+const OBST = { can: { say: 'Trash can!', low: 0, hit: 'Clang!' }, puddle: { say: 'Puddle!', low: 1, hit: 'Splash!' }, sprinkler: { say: 'Sprinkler!', low: 0, hit: 'Soaked!' }, cone: { say: 'Traffic cone!', low: 1, hit: 'Bonk!' }, line: { say: 'Laundry line!', all: 1, hit: 'Face full of undies!' } };
+const water = new T.MeshPhysicalMaterial({ color: '#7fc4ea', roughness: .03, transparent: true, opacity: .75 });
+const build = {
+  can(g) { const m = std('#7d8a90', .35, { metalness: .7 }); mesh(new T.CylinderGeometry(.24, .2, .6, 22), m, 0, .3, 0, g); for (const y of [.12, .3, .48]) mesh(new T.TorusGeometry(.215 + y * .05, .012, 8, 28), m, 0, y, 0, g).rotation.x = Math.PI / 2; const l = mesh(new T.SphereGeometry(.26, 22, 8, 0, 7, 0, 1.2), m, .05, .5, 0, g); l.rotation.z = -.25; mesh(blobGeo, std('#d9ab74', .8), -.1, .62, .05, g).scale.setScalar(.08); mesh(blobGeo, std('#d8402f', .8), .03, .64, -.06, g).scale.setScalar(.07); },
+  puddle(g) { for (const [x, z, q] of [[0, 0, .36], [.2, .16, .2], [-.22, -.1, .22]]) { const c = mesh(new T.CircleGeometry(q, 32), water, x, .012 + q * .01, z, g); c.rotation.x = -Math.PI / 2; c.scale.y = .8; } },
+  sprinkler(g) { mesh(new T.CylinderGeometry(.03, .04, .14, 12), std('#2f7d4f', .5), 0, .07, 0, g); g.jets = new T.Group(); g.add(g.jets); for (let i = 0; i < 5; i++) { const c = new T.QuadraticBezierCurve3(v3(0, .14, 0), v3(.18, .95, 0), v3(.46, .05, 0)), j = mesh(new T.TubeGeometry(c, 16, .012, 6), water, 0, 0, 0, g.jets); j.rotation.y = i * 1.257; } },
+  line(g) { // stretches across every lane, so the only way is under
+    for (const x of [-1.75, 1.75]) mesh(new T.CylinderGeometry(.03, .035, 1.1, 10), white, x, .55, 0, g); const c = new T.QuadraticBezierCurve3(v3(-1.75, 1.05, 0), v3(0, .8, 0), v3(1.75, 1.05, 0)); mesh(new T.TubeGeometry(c, 24, .008, 6), white, 0, 0, 0, g);
+    const u = new T.Shape(); u.moveTo(-.24, 0); u.lineTo(.24, 0); u.lineTo(.23, -.16); u.quadraticCurveTo(.09, -.18, .06, -.36); u.lineTo(-.06, -.36); u.quadraticCurveTo(-.09, -.18, -.23, -.16); u.closePath(); const ug = new T.ExtrudeGeometry(u, { depth: .012, bevelEnabled: true, bevelSize: .008, bevelThickness: .008, bevelSegments: 2 });
+    ['#fffdf6', '#ff8fbf', '#ffc92e', '#7fa3b8', '#fffdf6'].forEach((k, i) => { const t = .14 + i * .18, p = c.getPoint(t), m = mesh(ug, std(k, .9, { side: T.DoubleSide }), p.x, p.y, -.006, g); for (let q = 0; q < 5; q++) { const h = mesh(new T.CircleGeometry(.022, 12), std(['#d8402f', '#fffdf6', '#d8402f', '#ffc92e', '#2b7fb0'][i], .8), -.13 + q * .065, -.06 - (q % 2) * .05, .024, m); h.castShadow = false; } });
+  },
+  cone(g) { const o = std('#f0702a', .6); mesh(new T.BoxGeometry(.3, .03, .3), o, 0, .015, 0, g); mesh(new T.CylinderGeometry(.022, .11, .34, 20), o, 0, .2, 0, g); mesh(new T.CylinderGeometry(.056, .082, .09, 20), white, 0, .21, 0, g).scale.setScalar(1.03); }
+};
+const obstacles = Object.keys(build).flatMap(type => [0, 1].map(() => { const g = new T.Group(); build[type](g); g.visible = false; world.add(g); return { g, type, on: false, lane: 0 }; }));
+const place = (type, lane) => { const o = obstacles.find(q => q.type === type && !q.on); if (!o) return; o.on = true; o.past = o.leapt = false; o.lane = lane; o.g.position.set(OBST[type].all ? 0 : lane * LANE, TOP, -Math.max(9, run.v * 2.7)); road.list.push(o); };
+const wipeRoad = () => { obstacles.forEach(o => { o.on = false; o.g.visible = false; }); road.list = []; };
+const swerve = n => { if (mode === 'play') { me.lane = clamp(me.lane + n, -1, 1); me.moved = 0; S.swish([n * .4, -.2, -.2]); } };
+const jump = () => { if (mode === 'play' && me.jump <= 0) { me.jv = 2.35; me.slide = 0; me.moved = 0; S.hop(); } };
+const slide = () => { if (mode === 'play') { me.slide = .75; me.jv = Math.min(me.jv, -2); me.moved = 0; S.swish([0, -.4, -.2]); } };
+const dodge = (dt, d) => {
+  const was = me.x; me.x += (me.lane * LANE - me.x) * (1 - Math.exp(-9 * dt)); me.v = dt > 0 ? (me.x - was) / dt : 0; world.position.x = -me.x;
+  me.jv -= 6.6 * dt; me.jump = Math.max(0, me.jump + me.jv * dt); if (!me.jump) me.jv = Math.max(0, me.jv); me.slide -= dt; me.moved += dt; me.duck += ((me.slide > 0 ? .2 : 0) - me.duck) * (1 - Math.exp(-14 * dt)); EYE.y = 1.46 + me.jump - me.duck;
+  for (const o of road.list) {
+    const p = o.g.position, rule = OBST[o.type]; p.z += d; o.g.visible = p.z < .1; if (o.g.jets) o.g.jets.rotation.y += dt * 3;
+    if (!o.leapt && p.z > DOG.z - .75) { o.leapt = true; if (rule.all || Math.abs(p.x - me.x - DOG.x) < .55) { dog.leapV = rule.all ? 3.1 : rule.low ? 1.7 : 2.6; if (o.type === 'puddle') S.splash(relPos(DOG)); } } // Blacky clears everything, naturally
+    if (!o.past && p.z > -.32) {
+      o.past = true; if (mode !== 'play') continue; const at = v3(p.x - me.x, TOP + .3, -.45);
+      if (rule.all ? me.duck < .09 : Math.abs(p.x - me.x) < .42 && !(rule.low && me.jump > .1)) {
+        G.crashes++; G.streak = 0; trauma = 1; run.hold = 1.1; run.want = .85; pop(at, rule.hit, 1); say(pick(['Look where you run!', 'I meant for you to do that.', 'Graceful.', 'Even I dodged that.'])); o.type === 'line' ? S.swish([0, 0, -.3]) : o.type === 'can' ? S.clang() : o.type === 'cone' ? S.knock([0, -.3, -.4]) : S.splash([0, -.3, -.4]); shed(at, 24, 1.5);
+        if (o.type === 'puddle' || o.type === 'sprinkler') { const e = $('wet'); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
+      } else if (rule.all || Math.abs(p.x - me.x) < 1.2) { const near = me.moved < .5; G.dodged++; G.score += near ? 3 : 1; pop(at, near ? 'Close one! +3' : 'Dodged! +1', 1); if (near) S.shine([0, 0, -.5]); }
+    }
+    if (p.z > 1) { o.on = false; o.g.visible = false; }
+  }
+  road.list = road.list.filter(o => o.on);
+  road.next -= dt; // keeps counting through other events, so obstacles never dry up
+  if (mode === 'play' && road.next < 0 && !road.list.length && chase.on <= 0 && zoom.on <= 0 && fx.ball <= 0 && G.king !== 1 && run.gap < .3) {
+    road.next = [8, 7, 6.2, 5.6][G.stage] * rnd(.8, 1.25); place(pick(Object.keys(OBST)), me.lane); // always aimed at the lane you are in
+    if (G.stage > 1 && Math.random() < .5 && road.list[0]?.type !== 'line') place(pick(['can', 'puddle', 'sprinkler', 'cone']), me.lane ? 0 : pick([-1, 1]));
+  }
+};
+/* ---------- Treat trails fill the zoomies meter ---------- */
+const trail = { next: 5, left: 0, got: 0, list: [] }, zoom = { m: 0, on: 0, fly: 0 }, FULL = 16;
+{ const m = std('#efc48a', .5, { emissive: '#ffb040', emissiveIntensity: .25 }), a = new T.CylinderGeometry(.026, .026, .15, 12).rotateZ(Math.PI / 2), b = new T.SphereGeometry(.042, 14, 10); for (let i = 0; i < 7; i++) { const g = new T.Group(); mesh(a, m, 0, 0, 0, g); for (const x of [-1, 1]) for (const y of [-1, 1]) mesh(b, m, x * .085, y * .03, 0, g); g.visible = false; world.add(g); trail.list.push(g); } }
+const treats = (dt, d) => {
+  trail.list.forEach((g, i) => {
+    if (!g.visible) return; g.position.z += d; g.position.y = TOP + .24 + Math.sin(clock * 5 + i) * .03; g.rotation.y = clock * 3 + i * .4;
+    if (g.position.z > -.55 && Math.abs(g.position.x - me.x) < .4) { g.visible = false; trail.got++; G.treats++; addZoom(.4); S.nom(trail.got); if (trail.got === 7) { G.score += 3; pop(v3(0, EYE.y - .1, -.6), 'Full trail! +3'); } } else if (g.position.z > .2) g.visible = false;
+  });
+  if (mode === 'play' && G.king !== 1 && chase.on <= 0 && fx.ball <= 0 && (trail.next -= dt) < 0) { trail.next = rnd(7, 11); trail.got = 0; const l = pick([-1, 0, 1].filter(q => q !== me.lane)); trail.list.forEach((g, i) => { g.visible = true; g.position.set(l * LANE, TOP + .24, -11 - i * .95); }); }
+};
+const addZoom = n => { if (zoom.on > 0 || G.king === 1) return; zoom.m += n; if (zoom.m >= FULL) { zoom.m = 0; zoom.on = 8; zoom.fly = .3; G.zooms++; wipeRoad(); toast('Zoomies! Catch them all!'); say('ZOOOOOMIES!'); S.power([0, 0, -1]); S.bark([-.4, 0, -1.4]); } };
+const zoomies = dt => { // he shakes, they fly; snatch them out of the air for +2 each and misses are free
+  if (zoom.on > 0) {
+    zoom.on -= dt; if (mode !== 'play') zoom.on = 0; zoom.fly -= dt; if (zoom.fly < 0 && zoom.on > .5) { const f = flies.find(b => b.state === 'off'); zoom.fly = rnd(.38, .6); if (f) { const w = Math.min(.55, halfW(.8) * .7); f.state = 'fly'; f.age = 0; f.goal = 1; f.size = .3; f.r = .046; f.pos.set(DOG.x + rnd(-.15, .15), TOP + .55, DOG.z + .28); f.vel.set(rnd(-w, w) * .85, rnd(1.35, 1.75), rnd(.02, .16)); f.u.tips.value.forEach(t => t.set(9, 9, 9)); const h = Math.random(); f.u.tint.value.set(...(h < .25 ? [1.5, .4, .3, .7] : h < .5 ? [.3, .7, 1.5, .7] : h < .75 ? [1.5, 1, .2, .7] : [0, 0, 0, 0])); S.squeak(relPos(f.pos)); } }
+  }
+  for (const f of flies) if (f.state === 'fly') { f.vel.y -= 2.1 * dt; f.pos.addScaledVector(f.vel, dt); if (f.pos.y < TOP + .12) { f.state = 'gone'; f.goal = 0; shed(f.pos, 5, .5); } }
+};
+const flyAt = () => { let best = null, q = Math.max(44, innerHeight * .095); for (const f of flies) if (f.state === 'fly') { const p = project(f.pos), l = Math.hypot(p.x - (look.x + 1) / 2 * innerWidth, p.y - (1 - look.y) / 2 * innerHeight); if (l < q) { q = l; best = f; } } return best; };
+/* ---------- Power-ups: float beside Blacky, grab them like a dingleberry ---------- */
+const fx = { treat: 0, ball: 0, glove: 0 }, FX = { treat: [6, 'Treat', 'Treat! He slows right down'], ball: [4.5, 'Tennis ball', 'Ball! He stops to wiggle'], glove: [13, 'Gloves', 'Gloves on! Stinky pays +3'] };
+const busy = () => zoom.on > 0 || fx.treat > 0 || fx.ball > 0 || G.king === 1, item = { on: 0, next: 7, kind: 'treat', g: {}, pos: v3() };
+{
+  const mk = k => { const g = new T.Group(), gl = new T.Sprite(new T.SpriteMaterial({ map: gasTex, color: '#fff2a0', transparent: true, depthWrite: false, opacity: .8 })); gl.scale.setScalar(.25); gl.position.z = -.05; g.add(gl); g.visible = false; scene.add(g); item.g[k] = g; return g; };
+  let g = mk('treat'), m = std('#e9c08a', .6); mesh(new T.CylinderGeometry(.013, .013, .07, 14), m, 0, 0, 0, g).rotation.z = Math.PI / 2; for (const x of [-1, 1]) for (const y of [-1, 1]) mesh(new T.SphereGeometry(.02, 16, 12), m, x * .04, y * .014, 0, g);
+  g = mk('ball'); mesh(new T.SphereGeometry(.04, 28, 20), std('#cfe03a', .9), 0, 0, 0, g); for (const x of [-1, 1]) { const t = mesh(new T.TorusGeometry(.03, .0028, 8, 32), white, x * .025, 0, .008, g); t.rotation.y = x * 1.1; }
+  g = mk('glove'); m = std('#ff5fa2', .3); mesh(rbox(.05, .05, .02, .01), m, 0, 0, 0, g); mesh(rbox(.056, .02, .024, .006), m, 0, -.036, 0, g); for (let i = 0; i < 4; i++) mesh(new T.CapsuleGeometry(.0062, .028, 4, 10), m, -.019 + i * .0127, .042 - Math.abs(i - 1.5) * .003, 0, g); const th = mesh(new T.CapsuleGeometry(.0068, .022, 4, 10), m, -.034, .006, 0, g); th.rotation.z = .75;
+}
+const items = dt => {
+  for (const k in fx) fx[k] = Math.max(0, fx[k] - dt); gloveU.value += ((fx.glove > 0 ? 1 : 0) - gloveU.value) * (1 - Math.exp(-10 * dt));
+  if (item.on > 0) {
+    item.on -= dt; const w = Math.min(.5, halfW(.75) * .74); item.pos.set(item.side * w, EYE.y + .02 + Math.sin(clock * 3) * .02, -.75); const g = item.g[item.kind], q = Math.min(1, item.on * 4, (item.life - item.on) * 5); g.visible = item.on > 0; g.position.copy(item.pos); g.scale.setScalar(Math.max(.01, q * (1.15 + Math.sin(clock * 6) * .07))); g.rotation.y = Math.sin(clock * 2) * .5;
+    if (mode !== 'play') { item.on = 0; g.visible = false; }
+  } else if (mode === 'play' && G.king !== 1 && !busy() && chase.on <= 0 && (item.next -= dt) < 0) { item.next = rnd(10, 15); item.kind = pick(Object.keys(fx)); item.side = pick([-1, 1]); item.on = item.life = 4.5; S.shine([item.side * .5, 0, -.75]); }
+};
+const overItem = () => { if (item.on <= .1) return false; const q = project(item.pos); return Math.hypot(q.x - (look.x + 1) / 2 * innerWidth, q.y - (1 - look.y) / 2 * innerHeight) < Math.max(38, innerHeight * .085); };
+const take = p => { const k = item.kind; item.on = 0; item.g[k].visible = false; fx[k] = FX[k][0]; toast(FX[k][2]); S.power(relPos(p)); shed(p, 20, 1); if (k === 'ball') S.bark(relPos(dog.head.getWorldPosition(v3()))); say({ treat: pick(['Ooh, snack.', 'Nom.']), ball: pick(['BALL! BALL! BALL!', 'Throw it!']), glove: pick(['Oh no. Gloves.', 'That seems serious.']) }[k]); };
 const gas = Array.from({ length: 20 }, () => { const o = new T.Sprite(new T.SpriteMaterial({ map: gasTex, color: '#b9cf4e', transparent: true, depthWrite: false, opacity: 0 })); o.v = v3(); o.life = 0; o.visible = false; scene.add(o); return o; }); let gi = 0;
 const toot = (p, n = 11) => { for (let i = 0; i < n; i++) { const o = gas[gi++ % 20]; o.position.copy(p); o.v.set(rnd(-.45, .45), rnd(-.1, .5), rnd(.3, 1.1)); o.life = o.max = rnd(.6, 1.15); o.visible = true; } S.toot(relPos(p)); };
 const tmpC = new Color(), zone = dt => {
@@ -132,31 +213,31 @@ const gags = dt => {
     chase.on -= dt; const u = 3.4 - chase.on, home = -Math.min(1.45, halfW(2.7) * .82); squirrel.visible = true;
     const inn = smooth(clamp(u / .5, 0, 1)), out = smooth(clamp((u - 2.9) / .5, 0, 1)); squirrel.position.set(lerp(-3.1, home, inn) - out * 1.8, TOP + Math.abs(Math.sin(u * 9)) * (u < .5 || out ? .16 : .035), -2.7); squirrel.rotation.y = out ? -1.5 : u < .5 ? 1.5 : .45 + Math.sin(u * 7) * .2;
     if (chase.on <= 0) { squirrel.visible = false; run.burst = Math.min(run.burst, 1.2); say(pick(['He got away.', 'I had him.', 'Where was I?'])); }
-  } else if ((chase.next -= dt) < 0 && run.gap < .1) { chase.on = 3.4; chase.next = rnd(17, 25); toast('Squirrel! Double points'); say('SQUIRREL!'); S.bark(relPos(dog.head.getWorldPosition(v3()))); S.squeak([-1, -.3, -2]); }
+  } else if (!busy() && !road.list.length && (chase.next -= dt) < 0 && run.gap < .1) { chase.on = 3.4; chase.next = rnd(17, 25); toast('Squirrel! Double points'); say('SQUIRREL!'); S.bark(relPos(dog.head.getWorldPosition(v3()))); S.squeak([-1, -.3, -2]); }
 };
 const fence = new T.Group(); { // picket fence repeats exactly, so it only ever slides one gap
   const s = new T.Shape(); s.moveTo(-.045, 0); s.lineTo(.045, 0); s.lineTo(.045, .8); s.lineTo(0, .88); s.lineTo(-.045, .8); s.closePath();
   const im = new T.InstancedMesh(new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: false }).rotateY(Math.PI / 2), white, 260), m = new M4(); for (let i = 0; i < 260; i++) im.setMatrixAt(i, m.makeTranslation(0, 0, 3 - i * .18)); im.frustumCulled = false; fence.add(im);
-  for (const y of [.25, .62]) mesh(new T.BoxGeometry(.03, .06, 48), white, -.02, y, -21, fence).castShadow = false; fence.position.set(-3.4, TOP, 0); scene.add(fence);
+  for (const y of [.25, .62]) mesh(new T.BoxGeometry(.03, .06, 48), white, -.02, y, -21, fence).castShadow = false; fence.position.set(-3.7, TOP, 0); world.add(fence);
 }
 // loose leaves: some drift past, the rest are kicked up from piles Blacky jumps through
 const NL = 170, leafIM = new T.InstancedMesh(new T.CircleGeometry(1, 5), std('#fff', .85, { side: T.DoubleSide }), NL), leaves = Array.from({ length: NL }, () => ({ p: v3(rnd(-3, 3), TOP + rnd(0, 1.6), rnd(-14, 0)), v: v3(), r: rnd(0, 6), s: rnd(.018, .036) }));
-leafIM.frustumCulled = false; scene.add(leafIM); leaves.forEach((_, i) => leafIM.setColorAt(i, new Color(pick(LEAF)))); let li = 0;
+leafIM.frustumCulled = false; world.add(leafIM); leaves.forEach((_, i) => leafIM.setColorAt(i, new Color(pick(LEAF)))); let li = 0;
 const pile = new T.Group(); for (let i = 0; i < 90; i++) { const a = Math.random() * 7, q = Math.sqrt(Math.random()) * .4, m = new T.Mesh(leafIM.geometry, pick(leafMats)); m.position.set(Math.cos(a) * q, .015 + (.4 - q) * rnd(.05, .4), Math.sin(a) * q * .7); m.rotation.set(rnd(-1.9, -1.2), rnd(-.5, .5), rnd(0, 6)); m.scale.setScalar(rnd(.03, .05)); m.material.side = T.DoubleSide; m.receiveShadow = true; pile.add(m); }
-pile.position.set(0, TOP, -30); scene.add(pile);
+pile.position.set(0, TOP, -30); world.add(pile);
 const kick = (p, n) => { for (let i = 0; i < n; i++) { const l = leaves[li++ % NL]; l.p.copy(p); l.p.x += rnd(-.3, .3); l.p.y += rnd(0, .1); l.v.set(rnd(-1.3, 1.3), rnd(.9, 2.6), rnd(-2, .5)); } };
 const street = dt => {
   zone(dt); gags(dt);
-  const goal = mode === 'play' && chase.on > 0 ? 0 : mode === 'play' ? PACE[G.stage] + run.gap * 1.2 : mode === 'end' ? 0 : 2.8; run.v += (goal - run.v) * (1 - Math.exp(-(chase.on > 0 ? 7 : 2.5) * dt)); const d = run.v * dt; run.dist += d; run.ph += d * 1.75; // one stride every ~3.6 m
+  const goal = mode === 'play' && (chase.on > 0 || fx.ball > 0) ? 0 : mode === 'play' ? PACE[G.stage] * (fx.treat > 0 ? .7 : 1) + run.gap * 1.2 : mode === 'end' ? 0 : 2.8; run.v += (goal - run.v) * (1 - Math.exp(-(chase.on > 0 ? 7 : 2.5) * dt)); const d = run.v * dt; run.dist += d; run.ph += d * 1.75; dodge(dt, d); treats(dt, d); items(dt); zoomies(dt); // one stride every ~3.6 m
   strips.forEach(([t, k]) => t.offset.y = (run.dist / k) % 1);
   for (const o of rolls) { let z = (o.z + run.dist) % o.span; if (z > 4) z -= o.span; o.g.position.z = z; } fence.position.z = run.dist % .18;
-  const was = pile.position.z; pile.position.z += d; if (was < DOG.z && pile.position.z >= DOG.z) { kick(pile.position, 55); dog.leapV = 1.5; if (ball.state === 'free') brain.hv = .9; S.crunch(relPos(pile.position)); }
+  const was = pile.position.z; pile.position.z += d; if (was < DOG.z && pile.position.z >= DOG.z) { kick(pile.position, 55); if (Math.abs(pile.position.x - me.x) < .6) dog.leapV = 1.5; if (ball.state === 'free') brain.hv = .9; S.crunch(relPos(pile.position)); }
   if (pile.position.z > 1) { pile.position.z = -rnd(18, 30); pile.position.x = rnd(-.15, .15); } pile.visible = pile.position.z < DOG.z + .15;
   leaves.forEach((l, i) => { l.v.y -= 2.4 * dt; l.v.multiplyScalar(Math.exp(-1.6 * dt)); l.p.addScaledVector(l.v, dt); l.p.z += d; l.p.x += Math.sin(l.r) * .25 * dt; l.r += dt * 4; if (l.p.y < TOP + .01) { l.p.y = TOP + .01; l.v.set(0, 0, 0); }
     if (l.p.z > .3) { l.p.set(rnd(-3, 3), TOP + rnd(.3, 2.4), rnd(-15, -8)); l.v.set(0, 0, 0); } leafDummy.position.copy(l.p); leafDummy.rotation.set(l.p.y > TOP + .02 ? l.r : -1.5, l.r * .6, l.r * .3); leafDummy.scale.setScalar(l.s); leafDummy.updateMatrix(); leafIM.setMatrixAt(i, leafDummy.matrix); }); leafIM.instanceMatrix.needsUpdate = true;
   const st = Math.floor(run.ph / Math.PI); if (st !== run.step) { run.step = st; if (run.v > .8) S.step(st % 2 ? -.12 : .12, mode === 'play' ? 1 : .5); }
   // Blacky sprints out of reach now and then; you close the gap again
-  if (mode === 'play') { if (chase.on <= 0) run.burst -= dt; run.hold -= dt; if (run.burst < 0) { run.burst = [8, 7, 6, 5.5][G.stage] * rnd(.85, 1.2); run.hold = .9; run.want = .95; if (Math.random() < .6) { toast(pick(['Turbo toot!', 'Fart boost!', 'Gas, gas, gas!'])); toot(v3(DOG.x, TOP + .42, DOG.z + .3)); say(pick(['Excuse me.', 'Turbo.', 'That was you.', 'Smell ya later!'])); } else { toast(pick(["He's bolting!", 'After him!', 'Blacky, no!'])); say(pick(['Catch me!', 'Zoomies!', 'Bye!'])); S.bark(relPos(dog.head.getWorldPosition(v3()))); } } } else run.hold = 0;
+  if (mode === 'play') { if (chase.on <= 0 && !busy()) run.burst -= dt; run.hold -= dt; if (run.burst < 0) { run.burst = [8, 7, 6, 5.5][G.stage] * rnd(.85, 1.2); run.hold = .9; run.want = .95; if (Math.random() < .6) { toast(pick(['Turbo toot!', 'Fart boost!', 'Gas, gas, gas!'])); toot(v3(DOG.x, TOP + .42, DOG.z + .3)); say(pick(['Excuse me.', 'Turbo.', 'That was you.', 'Smell ya later!'])); } else { toast(pick(["He's bolting!", 'After him!', 'Blacky, no!'])); say(pick(['Catch me!', 'Zoomies!', 'Bye!'])); S.bark(relPos(dog.head.getWorldPosition(v3()))); } } } else run.hold = 0;
   if (run.hold <= 0) run.want = 0; run.gap += (run.want - run.gap) * (1 - Math.exp(-(run.want ? 5 : 3.4) * dt));
 };
 const leafDummy = new T.Object3D(), FAR = .34; // beyond this gap a grab cannot reach
@@ -169,9 +250,9 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 const fuzzGeo = new T.IcosahedronGeometry(1, 14), dirs = new Float32Array(SHELLS).map((_, i) => i / (SHELLS - 1));
 class Fuzz {
-  constructor() {
+  constructor(shape = fuzzGeo) {
     this.pos = v3(0, 1.3, -.8); this.vel = v3(0, 0, 0); this.lag = v3(0, 0, 0); this.lagV = v3(0, 0, 0); this.r = .04; this.size = 0; this.goal = 1; this.squash = 0; this.sqV = 0; this.state = 'off';
-    const geo = new T.InstancedBufferGeometry(); geo.index = fuzzGeo.index; geo.setAttribute('position', fuzzGeo.attributes.position); geo.setAttribute('shell', new T.InstancedBufferAttribute(dirs, 1)); geo.instanceCount = SHELLS;
+    const geo = new T.InstancedBufferGeometry(); geo.index = shape.index; geo.setAttribute('position', shape.attributes.position); geo.setAttribute('shell', new T.InstancedBufferAttribute(dirs, 1)); geo.instanceCount = SHELLS;
     this.u = { lag: { value: v3(0, 0, 0) }, tips: { value: Array.from({ length: 6 }, () => v3(9, 9, 9)) }, L: { value: v3(-.6, .75, .35).normalize() }, sq: { value: 0 }, lum: LUM, tint: { value: new T.Vector4(0, 0, 0, 0) }, seed: { value: Math.random() * 9 } };
     this.g = new T.Group(); this.spin = new T.Group(); this.g.add(this.spin); scene.add(this.g);
     this.fur = new T.Mesh(geo, new T.ShaderMaterial({
@@ -203,6 +284,8 @@ class Fuzz {
       const e = new T.Group(); e.position.set(s * .33, .2, .8); this.g.add(e);
       const w = new T.Mesh(new T.SphereGeometry(.23, 20, 16), std('#fffdf8', .15)), p = new T.Mesh(new T.SphereGeometry(.135, 16, 12), std('#120c08', .08)); p.position.z = .13; e.add(w, p); e.p = p; return e;
     });
+    this.crown = new T.Group(); this.crown.position.y = 1.02; this.crown.rotation.x = .12; this.crown.visible = false; this.g.add(this.crown); const gold = std('#ffc21f', .22, { metalness: .85 }); // for the Dingle King
+    mesh(new T.CylinderGeometry(.44, .4, .2, 28, 1, true), Object.assign(gold, { side: T.DoubleSide }), 0, 0, 0, this.crown); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; mesh(new T.ConeGeometry(.13, .34, 4), gold, Math.sin(a) * .42, .24, Math.cos(a) * .42, this.crown); mesh(new T.SphereGeometry(.05, 10, 8), std('#d8402f', .2), Math.sin(a) * .43, .42, Math.cos(a) * .43, this.crown); }
     this.blink = rnd(1, 3);
   }
   frame(dt, look) {
@@ -282,10 +365,10 @@ for (const [z, up] of [[.02, dog.hips], [-.56, dog.g]]) for (const s of [-1, 1])
 const rump = (x, y) => { let z = null; for (const c of CHEEKS) { const k = 1 - ((x - c.x) / c.a) ** 2 - ((y - c.y) / c.b) ** 2; if (k > 0) z = Math.max(z ?? -9, c.z + c.c * Math.sqrt(k)); } return z; };
 const WIG = [[.01, 1.2], [.024, 1.6], [.038, 2.1], [.05, 2.7]]; // hip wiggle metres, Hz per stage
 const dogFrame = dt => {
-  const st = G.stage, d = dog, live = mode === 'play', [amp, hz] = live ? WIG[st] : [.012, 1]; d.ph += dt * hz * Math.PI * 2;
+  const st = G.stage, d = dog, live = mode === 'play', [amp, hz] = !live ? [.012, 1] : zoom.on > 0 ? [.06, 4.2] : fx.ball > 0 ? [.05, 3] : fx.treat > 0 ? [.008, 1] : WIG[st]; d.ph += dt * hz * Math.PI * 2;
   const old = DOG.clone(), pace = clamp(run.v / 3.6, 0, 1.4), gal = run.ph * 1.0; // gallop
   d.leapV -= 5.5 * dt; d.leap = Math.max(0, d.leap + d.leapV * dt); if (!d.leap) d.leapV = Math.max(0, d.leapV); d.lane += dt * [.7, 1, 1.35, 1.75][st];
-  DOG.x = (Math.sin(d.lane) * .7 + Math.sin(d.lane * 2.3) * .3) * Math.min(.17, halfW(.86) * .2) * (live ? 1 : .4); DOG.y = TOP + Math.max(0, Math.sin(gal * 2)) * .035 * pace + d.leap; DOG.z = -1.08 - run.gap;
+  DOG.x = (Math.sin(d.lane) * .7 + Math.sin(d.lane * 2.3) * .3) * Math.min(.17, halfW(.86) * .2) * (live ? 1 : .4) - clamp(me.v * .07, -.2, .2); DOG.y = TOP + Math.max(0, Math.sin(gal * 2)) * .035 * pace + d.leap; DOG.z = -1.08 - run.gap;
   d.g.position.copy(DOG); d.g.rotation.x = Math.sin(gal * 2 + .8) * .045 * pace; if (ball.state === 'free') ball.pos.add(DOG).sub(old);
   d.legs.forEach(l => l.rotation.x = Math.sin(gal * 2 + l.phase) * .75 * Math.min(1, pace) - (d.leap > .02 ? .35 : 0));
   d.hopV += (-d.hop * 260 - d.hopV * 9) * dt; d.hop += d.hopV * dt;
@@ -293,7 +376,7 @@ const dogFrame = dt => {
   const vx = d.off.x - d.last.x; if (dt > 0) furU.lag.value.lerp(v3(-vx / dt * 2.2, -(d.off.y - d.last.y) / dt * 1.6, 0).clampLength(0, 1.3), 1 - Math.exp(-14 * dt));
   if (ball.state === 'free') { ball.pos.x += vx; ball.pos.y += d.off.y - d.last.y; } d.last.copy(d.off);
   // tail: wags upright, then sweeps down across the target zone
-  if (chase.on > 0) d.next = Math.max(d.next, .6); // too busy staring to use the tail
+  if (chase.on > 0 || fx.treat > 0 || fx.ball > 0 || zoom.on > 0) d.next = Math.max(d.next, .6); // too busy staring to use the tail
   d.next -= dt; if (d.next < 0) { d.swipe = 1; d.dir = Math.random() < .5 ? -1 : 1; d.next = [3.6, 2.5, 1.8, 1.3][st] * rnd(.8, 1.3); if (live) S.swish(relPos(ball.pos)); }
   d.swipe = Math.max(0, d.swipe - dt / [.95, .85, .75, .65][st]);
   d.tail.rotation.z = Math.sin(d.ph * 2) * .42 * (1 - d.swipe) + d.dir * 3.7 * Math.sin(Math.PI * smooth(d.swipe)) ** 1.0; d.tail.rotation.x = .12 - .42 * Math.sin(Math.PI * d.swipe);
@@ -308,6 +391,7 @@ const dogFrame = dt => {
   const b = furU.dent.value; if (ball.state === 'free') b.set(ball.pos.x, ball.pos.y, ball.pos.z, ball.r * 1.15); else b.w = Math.max(.001, b.w * Math.exp(-9 * dt));
 };
 const balls = [new Fuzz(), new Fuzz(), new Fuzz()]; let ball = balls[0];
+const liteGeo = new T.IcosahedronGeometry(1, 7), flies = Array.from({ length: 5 }, () => new Fuzz(liteGeo));
 
 /* ---------- Hands ---------- */
 // One MIT-licensed rigged hand, re-expressed in its wrist frame (-Z fingers, +Y back of hand),
@@ -377,9 +461,10 @@ const hand = (() => {
 })();
 const skinMat = new T.MeshPhysicalMaterial({ color: '#fff', roughness: .5, sheen: .35, sheenRoughness: .5, sheenColor: new Color('#ff9a7a') });
 skinMat.onBeforeCompile = s => {
+  s.uniforms.glove = gloveU;
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aNail,aSkin;varying vec3 vP,vNl,vSk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;vNl=aNail;vSk=aSkin;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-  varying vec3 vP,vNl,vSk;${NOISE}
+  varying vec3 vP,vNl,vSk;uniform float glove;${NOISE}
   float gNail,gH;
   vec3 bumpN(vec3 p,vec3 N,float h){vec3 a=dFdx(p),b=dFdy(p),r=cross(b,N),q=cross(N,a);float d=dot(a,r);vec3 g=sign(d)*(dFdx(h)*r+dFdy(h)*q);return normalize(abs(d)*N-g);}
   float cells(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z);float d=length(g+h3(i+g)-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}`)
@@ -396,8 +481,8 @@ skinMat.onBeforeCompile = s => {
   base=mix(base,base*.72,rim);base=mix(base,nc,gNail);
   float lines=smoothstep(.02,.22,cells(vP*620.))*smoothstep(.0009,.0002,px);
   gH=(1.-gNail)*(lines*.00006+vn(vP*210.)*.00012-wr*.00032+vein*.00016)+gNail*.00055-rim*.0002;
-  diffuseColor.rgb=base;`)
-  .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.47+.16*vn(vP*420.),.2,gNail);')
+  gNail*=1.-glove;gH*=1.-glove*.75;diffuseColor.rgb=mix(base,vec3(.95,.11,.36),glove);`)
+  .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.47+.16*vn(vP*420.),.2,max(gNail,glove*.8));')
   .replace('#include <normal_fragment_maps>', 'normal=bumpN(-vViewPosition,normal,gH);')
   .replace('#include <opaque_fragment>', `float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);
   outgoingLight+=diffuseColor.rgb*vec3(1.,.30,.17)*fr*.55+diffuseColor.rgb*vec3(.10,.028,.016); // cheap light bleed through skin
@@ -529,7 +614,7 @@ const burst = new T.Mesh(new T.RingGeometry(.86, 1, 48), new T.MeshBasicMaterial
 /* ---------- State ---------- */
 const look = { x: 0, y: 0, yaw: 0, pitch: 0, sx: 0, sy: 0 }; // aim in NDC
 let mode = 'intro', clock = 0, G, trauma = 0, shakeT = 0, nextBall = 0, beat = 0, holder = null, slow = 0;
-const fresh = () => ({ time: 0, score: 0, tries: 0, hits: 0, streak: 0, top: 0, since: 99, stage: 0, per: [0, 0, 0, 0], sec: ROUND, golds: 0, stinks: 0 });
+const fresh = () => ({ time: 0, score: 0, tries: 0, hits: 0, streak: 0, top: 0, since: 99, stage: 0, per: [0, 0, 0, 0], sec: ROUND, golds: 0, stinks: 0, dodged: 0, crashes: 0, king: 0, hp: 10, treats: 0, zooms: 0, photo: '' });
 G = fresh();
 const arms = [new Arm(-1), new Arm(1)];
 const halfH = d => Math.tan(cam.fov * Math.PI / 360) * d, halfW = d => halfH(d) * cam.aspect;
@@ -540,35 +625,41 @@ const text = (id, v) => { const e = $(id); if (e.textContent !== v) e.textConten
 const pop = (p, msg, no) => { const e = document.createElement('div'), s = project(p); e.className = 'big pop' + (no ? ' no' : ''); e.textContent = msg; e.style.left = clamp(s.x, 50, innerWidth - 60) + 'px'; e.style.top = clamp(s.y, 70, innerHeight - 40) + 'px'; $('hud').append(e); setTimeout(() => e.remove(), 760); };
 const toast = m => { const e = $('toast'); e.classList.remove('go'); e.textContent = m; void e.offsetWidth; e.classList.add('go'); };
 const say = (m, sec = 1.7) => { const e = $('bubble'); e.textContent = m; e.hidden = false; bubbleT = sec; };
-let bubbleT = 0;
+let bubbleT = 0, snap = 0; const film = document.createElement('canvas'); film.width = 480; film.height = 320;
+const touch = matchMedia('(pointer:coarse)').matches;
 const hud = () => {
   text('score', String(G.score)); const m = multOf(G.streak); text('mult', 'x' + m); $('mult').className = 'big' + (m > 1 ? '' : ' off');
   $('fuse').firstElementChild.style.transform = `scaleX(${G.streak ? clamp(1 - G.since / QUICK, 0, 1) : 0})`;
+  const live = Object.keys(fx).filter(k => fx[k] > 0); text('fx', live.map(k => `${FX[k][1]} ${Math.ceil(fx[k])}`).join('  ')); $('fx').hidden = !live.length;
+  $('king').hidden = G.king !== 1; $('king').lastElementChild.firstElementChild.style.width = G.hp * 10 + '%';
+  $('zoom').firstElementChild.style.transform = `scaleX(${zoom.on > 0 ? zoom.on / 8 : zoom.m / FULL})`; $('fever').hidden = zoom.on <= 0;
+  const soon = road.list.filter(o => !o.past); $('warn').hidden = !soon.length;
+  if (soon.length) { [...$('warn').firstElementChild.children].forEach((e, i) => e.className = (soon.some(o => OBST[o.type].all || o.lane === i - 1) ? 'bad' : '') + (me.lane === i - 1 ? ' me' : '')); const o = soon.find(q => OBST[q.type].all || q.lane === me.lane); text('warnt', o && OBST[o.type].all ? 'Laundry line! Slide' + (touch ? '' : ' (S)') : o ? OBST[o.type].say + (OBST[o.type].low ? ' Jump or swerve' : ' Swerve') + (touch ? '' : OBST[o.type].low ? ' (W, A, D)' : ' (A, D)') : 'Clear, stay there'); }
   text('clock', G.sec > 59 ? Math.floor(G.sec / 60) + ':' + String(G.sec % 60).padStart(2, '0') : String(G.sec)); $('clock').className = 'big' + (G.sec <= 10 ? ' on hot' : '');
 };
 
 /* ---------- Target brain ---------- */
 const brain = { to: v3(0, .4, 0), kind: 'dash', t: 0, juke: 1, near: 0, cool: 0, ph: 0, h: 0, hv: 0 }; // positions here are relative to the dog's hips
-const spot = () => { for (;;) { const w = Math.min(.27, halfW(.86) * .8), x = rnd(-w, w), y = rnd(.2, .57); if (rump(x * 1.1, .385 + (y - .385) * 1.1) !== null) return v3(x, y, 0); } };
+const spot = () => { for (;;) { const w = Math.min(.27, halfW(.86) * .8), x = rnd(-w, w), y = rnd(.2, ball.kind === 'king' ? .43 : .57); if (rump(x * 1.1, .385 + (y - .385) * 1.1) !== null) return v3(x, y, 0); } };
 const local = () => v3(ball.pos.x - DOG.x - dog.off.x, ball.pos.y - DOG.y - dog.off.y, 0);
 const think = st => {
   const b = brain, p = local(); b.t = 0; b.juke = st.juke * rnd(.6, 1.4);
-  if (Math.random() < st.hide) { b.kind = 'hide'; b.to.set(rnd(-.03, .03), rnd(.36, .5), 0); dog.next = Math.min(dog.next, .15); } // run under the tail as it sweeps
+  if (ball.kind !== 'king' && Math.random() < st.hide) { b.kind = 'hide'; b.to.set(rnd(-.03, .03), rnd(.36, .5), 0); dog.next = Math.min(dog.next, .15); } // run under the tail as it sweeps
   else { b.kind = 'dash'; do b.to.copy(spot()); while (b.to.distanceTo(p) < .16); if (Math.random() < .35) { b.hv = rnd(.7, 1.1); S.bounce(relPos(ball.pos)); } }
   if (Math.random() < .5) S.squeak(relPos(ball.pos));
 };
 const spawn = () => { // wriggles out from under the tail
   ball = balls.find(b => b.state === 'off') || ball; const st = STAGES[G.stage];
-  const luck = Math.random(); ball.kind = chase.on > 0 || luck > .3 ? '' : luck < .11 ? 'gold' : mode === 'play' && G.time > 8 ? 'stink' : ''; ball.age = 0;
+  const luck = Math.random(); ball.kind = G.king === 1 ? 'king' : chase.on > 0 || luck > (fx.glove > 0 ? .6 : .3) ? '' : luck < .11 ? 'gold' : mode === 'play' && G.time > 8 ? 'stink' : ''; ball.age = 0;
   ball.u.tint.value.set(...(ball.kind === 'gold' ? [1.5, .95, .12, .9] : ball.kind === 'stink' ? [.34, .8, .1, .88] : [0, 0, 0, 0])); if (ball.kind === 'gold') { S.shine(relPos(DOG)); say(pick(['Not the good one!', 'My golden dingle!'])); }
-  ball.state = 'free'; ball.r = st.r; ball.goal = 1; ball.size = 0; ball.pos.set(DOG.x + dog.off.x + rnd(-.03, .03), DOG.y + dog.off.y + .47, DOG.z + .2); ball.vel.set(0, -.3, 0);
+  ball.crown.visible = ball.kind === 'king'; ball.state = 'free'; ball.r = ball.kind === 'king' ? .08 : st.r; ball.goal = 1; ball.size = 0; ball.pos.set(DOG.x + dog.off.x + rnd(-.03, .03), DOG.y + dog.off.y + .47, DOG.z + .2); ball.vel.set(0, -.3, 0);
   ball.u.tips.value.forEach(t => t.set(9, 9, 9)); Object.assign(brain, { kind: 'dash', t: 0, near: 0, cool: .5, juke: 1, h: 0, hv: .5 }); brain.to.copy(spot());
 };
 const drive = dt => {
   const st = STAGES[G.stage], b = brain, B = ball; if (B.state !== 'free') return;
   B.age += dt; if (B.kind === 'stink' && B.age > 2.4) { B.state = 'gone'; B.goal = 0; nextBall = .1; toot(B.pos.clone(), 3); return; } // leave stinky ones alone and they go away
   if (B.kind && Math.random() < dt * 14) shed(B.pos, 1, .25);
-  b.t += dt; b.juke -= dt; b.cool -= dt; b.ph += dt; const p = local(), lazy = chase.on > 0 ? .45 : 1;
+  b.t += dt; b.juke -= dt; b.cool -= dt; b.ph += dt; const p = local(), lazy = chase.on > 0 || fx.ball > 0 ? .45 : fx.treat > 0 ? .5 : B.kind === 'king' ? .8 : 1;
   if (b.kind === 'rest') {
     B.vel.multiplyScalar(Math.exp(-14 * dt)); B.vel.x += Math.sin(b.ph * 31) * 4 * dt; B.vel.y += Math.cos(b.ph * 27) * 5 * dt; if (b.t > b.wait) think(st);
   } else {
@@ -610,20 +701,27 @@ const grab = () => {
   if (!a) return;
   ray.setFromCamera({ x: look.x, y: look.y }, cam0); ray.far = 9;
   const s = project(ball.pos), close = ball.state === 'free' && Math.hypot(s.x - (look.x + 1) / 2 * innerWidth, s.y - (1 - look.y) / 2 * innerHeight) < innerHeight * .2;
-  const depth = close ? Math.min(1.12, -ball.pos.z) : .8, p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, depth / -ray.ray.direction.z); p.y = Math.max(p.y, TOP + .02);
-  G.tries++; a.early = onTarget() && !sightBlocked(); a.lunge(p); a.hit = false; S.whoosh(relPos(p));
+  const hasItem = overItem(); a.fly = flyAt(); const depth = a.fly ? clamp(-a.fly.pos.z, .45, 1.1) : hasItem ? .75 : close ? Math.min(1.12, -ball.pos.z) : .8, p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, depth / -ray.ray.direction.z); p.y = Math.max(p.y, TOP + .02);
+  G.tries++; a.item = hasItem; a.early = !hasItem && !a.fly && onTarget() && !sightBlocked(); a.lunge(p); a.hit = false; S.whoosh(relPos(p));
 };
 const contact = a => {
   const p = v3(a.target.x * a.side, a.target.y, a.target.z), wall = ball.state === 'free' ? sightBlocked() : null, on = onTarget();
   const far = on && run.gap > FAR; a.hit = !far && ball.state === 'free' && (a.early || (on && !wall)); a.state = 'close'; a.t = 0; trauma = Math.max(trauma, a.hit ? .55 : .2);
-  if (a.hit && ball.kind === 'stink') {
+  if (a.fly && a.fly.state === 'fly') { const f = a.fly; a.fly = null; a.hit = true; G.hits++; G.streak++; G.top = Math.max(G.top, G.streak); G.since = 0; G.per[G.stage]++; const m = 2 * multOf(G.streak); G.score += m; a.target.copy(f.pos); a.target.x *= a.side; f.state = 'held'; f.arm = a; f.t = 0; f.squash = .8; shed(f.pos, 14, 1); S.grab(relPos(f.pos), G.streak); pop(f.pos, pick(['Air dingle! ', 'Snagged! ', '']) + '+' + m); snap = .05; hud(); return; }
+  if (a.item && item.on > 0) { a.item = false; G.tries--; a.hit = true; take(item.pos.clone()); hud(); return; } a.item = false;
+  if (a.hit && ball.kind === 'king' && --G.hp > 0) { // he only comes loose on the tenth tug
+    G.hits++; G.streak++; G.top = Math.max(G.top, G.streak); G.since = 0; G.per[G.stage]++; const m = multOf(G.streak); G.score += m; a.hit = false; ball.squash = 1; dog.hopV = .7; shed(ball.pos, 16, 1.2); S.grab(relPos(ball.pos), 11 - G.hp); pop(ball.pos, pick(['Tug! ', 'Heave! ', 'Yank! ']) + '+' + m);
+    if (G.hp === 5) say('Ow ow ow. Keep going.'); think(STAGES[G.stage]); brain.kind = 'dash'; brain.to.copy(spot()); if (G.hp === 7) snap = .05; hud(); return;
+  }
+  if (a.hit && ball.kind === 'stink' && fx.glove <= 0) {
     G.score = Math.max(0, G.score - 3); G.streak = 0; G.stinks++; ball.state = 'held'; ball.arm = a; ball.t = 0; nextBall = .5; toot(ball.pos.clone(), 14); pop(ball.pos, pick(['Eww! -3', 'Too fresh! -3', 'Squishy! -3'])); say(pick(['Ha! Gotcha.', 'That one was ripe.', 'Wash your hands.']));
     const e = $('stink'); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); hud(); return;
   }
   if (a.hit) {
-    G.hits++; G.streak++; G.top = Math.max(G.top, G.streak); G.since = 0; G.per[G.stage]++; const m = multOf(G.streak) * (ball.kind === 'gold' ? 5 : 1) * (chase.on > 0 ? 2 : 1); G.score += m; if (ball.kind === 'gold') { G.golds++; S.shine(relPos(ball.pos)); shed(ball.pos, 30, 1.6); }
+    G.hits++; G.streak++; G.top = Math.max(G.top, G.streak); G.since = 0; G.per[G.stage]++; const m = multOf(G.streak) * (ball.kind === 'gold' ? 5 : ball.kind === 'stink' ? 3 : 1) * (ball.kind === 'king' ? 0 : 1) * (chase.on > 0 ? 2 : 1); G.score += m; if (ball.kind === 'gold') { G.golds++; S.shine(relPos(ball.pos)); shed(ball.pos, 30, 1.6); }
     a.target.copy(ball.pos); a.target.x *= a.side; ball.state = 'held'; ball.arm = a; ball.t = 0; ball.goal = .86; ball.squash = .9; shed(ball.pos, 26, 1.1);
-    S.grab(relPos(ball.pos), G.streak); pop(ball.pos, (ball.kind === 'gold' ? 'Jackpot! ' : Math.random() < .3 ? pick(['Yoink! ', 'Plucked! ', 'Snatched! ', 'Fluff yeah! ']) : '') + '+' + m); if (Math.random() < .3) say(pick(['Hey! I was saving that.', 'That tickles!', 'Rude.', 'Buy me dinner first.', 'I grew that myself.', 'Do you mind?', 'My dingle!'])); burst.position.copy(ball.pos); burst.quaternion.copy(cam.quaternion); burstT = 0; nextBall = .24; dog.hopV = .9; if (G.streak % 3 === 0) S.bark(relPos(dog.head.getWorldPosition(v3())));
+    S.grab(relPos(ball.pos), G.streak); if (ball.kind === 'king') { G.king = 2; G.score += 25; S.power(relPos(ball.pos)); shed(ball.pos, 60, 2.2); trauma = 1; pop(ball.pos, 'King plucked! +25'); toast('The Dingle King falls!'); say('I feel ten pounds lighter.'); } else pop(ball.pos, (ball.kind === 'gold' ? 'Jackpot! ' : Math.random() < .3 ? pick(['Yoink! ', 'Plucked! ', 'Snatched! ', 'Fluff yeah! ']) : '') + '+' + m); if (Math.random() < .3) say(pick(['Hey! I was saving that.', 'That tickles!', 'Rude.', 'Buy me dinner first.', 'I grew that myself.', 'Do you mind?', 'My dingle!'])); burst.position.copy(ball.pos); burst.quaternion.copy(cam.quaternion); burstT = 0; nextBall = .24; addZoom(1); if (ball.kind || G.hits % 4 === 1) snap = .05; dog.hopV = .9; if (G.streak % 3 === 0) S.bark(relPos(dog.head.getWorldPosition(v3())));
+  } else if (zoom.on > 0) { G.tries--; S.miss(relPos(p)); // free swing during zoomies
   } else {
     G.streak = 0; run.hold = Math.max(run.hold, .45); run.want = Math.max(run.want, .5); // a miss makes you stumble
     if (Math.random() < .35) say(pick(far ? ['Too slow!', 'Catch up, human.'] : ['Missed me!', 'Nice swipe.', 'Was that a wave?', 'Butterfingers.'])); S.miss(relPos(p)); pop(p, far ? 'Too far!' : on && wall ? (wall.tail ? 'Tail!' : 'Hidden') : 'Missed', 1);
@@ -635,17 +733,17 @@ const contact = a => {
 };
 
 /* ---------- Flow ---------- */
-const show = id => ['intro', 'hold', 'end'].forEach(k => $(k).hidden = k !== id);
+const show = id => { ['intro', 'hold', 'end'].forEach(k => $(k).hidden = k !== id); if (id !== 'end') $('photo').hidden = true; };
 const setMode = m => { mode = m; document.body.className = m === 'play' ? 'playing live' : m === 'pause' ? 'live' : ''; };
-const start = n => { ROUND = n; STAGE = n / 4; chase.next = 11; chase.on = 0; S.init(); G = fresh(); balls.forEach(b => { b.state = 'off'; b.goal = 0; b.size = 0; }); arms.forEach(a => a.state = 'idle'); spawn(); setMode('play'); show(); hud(); toast('Chase him!'); beat = 0; run.gap = run.want = 0; run.hold = 0; run.burst = 6; };
+const start = n => { ROUND = n; STAGE = n / 4; chase.next = 14; chase.on = 0; road.next = 8; wipeRoad(); me.lane = me.jump = me.jv = me.slide = 0; trail.next = 4; trail.list.forEach(g => g.visible = false); zoom.m = zoom.on = 0; flies.forEach(f => { f.state = 'off'; f.goal = f.size = 0; }); snap = 0; item.on = 0; item.next = 5; for (const k in fx) fx[k] = 0; for (const k in item.g) item.g[k].visible = false; S.init(); G = fresh(); balls.forEach(b => { b.state = 'off'; b.goal = 0; b.size = 0; }); arms.forEach(a => a.state = 'idle'); spawn(); setMode('play'); show(); hud(); toast('Chase him!'); beat = 0; run.gap = run.want = 0; run.hold = 0; run.burst = 6; };
 const pause = () => { if (mode !== 'play') return; setMode('pause'); show('hold'); S.sleep(true); $('resume').focus(); };
 const resume = () => { setMode('play'); show(); S.sleep(false); };
 const finish = () => {
   G.time = ROUND; G.sec = 0; watch.draw(0, 3, false); setMode('end'); S.over(); S.beep(3);
   const key = 'dingleberry-best' + (ROUND > 60 ? '-long' : ''); let best = 0; try { best = +localStorage.getItem(key) || 0; if (G.score > best) localStorage.setItem(key, G.score); } catch (e) {}
-  const rate = G.hits / (ROUND / 60); text('verdict', rate < 6 ? 'Blacky remains dingly' : rate < 16 ? 'Junior fluff inspector' : rate < 26 ? 'Certified dingle wrangler' : 'Grand groomer of the haven'); text('final', String(G.score)); text('extras', `${G.golds} golden, ${G.stinks} stinky`);
+  const rate = G.hits / (ROUND / 60); text('verdict', rate < 6 ? 'Blacky remains dingly' : rate < 16 ? 'Junior fluff inspector' : rate < 26 ? 'Certified dingle wrangler' : 'Grand groomer of the haven'); text('final', String(G.score)); text('extras', `${G.golds} golden, ${G.stinks} stinky`); text('dodges', `${G.dodged} dodged, ${G.crashes} hit`); $('photo').hidden = !G.photo; if (G.photo) { $('shot').src = G.photo; text('cap', pick(['Moments before the yoink', 'Blacky, mildly offended', 'Exhibit A', 'Fetch, but backwards', 'Employee of the month'])); } text('kingres', G.king === 2 ? 'Plucked!' : `Escaped, ${G.hp} tugs left`); wipeRoad();
   text('acc', G.tries ? Math.round(G.hits / G.tries * 100) + '%' : 'No grabs'); text('caught', `${G.hits} of ${G.tries} grabs`); text('streak', String(G.top)); text('best', Math.max(best, G.score) + (G.score > best ? ' (new!)' : '')); say(pick(['Same time tomorrow?', 'I need a nap.', 'Is it treat time?', "I'll grow more."]), 6);
-  const mx = Math.max(1, ...G.per); $('bars').innerHTML = G.per.map((n, i) => `<div><b>${n}</b><i style="height:${n / mx * 46}px"></i>${['Maple', 'Sunset', 'Midnight', 'Snow'][i]}</div>`).join('');
+  const mx = Math.max(1, ...G.per); $('bars').innerHTML = G.per.map((n, i) => `<div><b>${n}</b><i style="height:${n / mx * 38}px"></i>${['Maple', 'Sunset', 'Midnight', 'Snow'][i]}</div>`).join('');
   show('end'); $('again').disabled = true; setTimeout(() => { $('again').disabled = false; $('again').focus(); }, 700); // so a stray grab doesn't restart
 };
 $('start').onclick = () => start(120); $('quick').onclick = () => start(60); $('again').onclick = () => start(ROUND); $('menu').onclick = () => { G = fresh(); setMode('intro'); show('intro'); }; $('resume').onclick = resume; $('pause').onclick = pause;
@@ -654,10 +752,11 @@ const aim = e => { look.x = e.clientX / innerWidth * 2 - 1; look.y = 1 - e.clien
 addEventListener('pointermove', aim);
 $('stage').addEventListener('pointerdown', e => { if (e.button) return; aim(e); grab(); });
 $('stage').addEventListener('contextmenu', e => e.preventDefault());
+[['goL', () => swerve(-1)], ['goR', () => swerve(1)], ['goJ', jump], ['goS', slide]].forEach(([id, f]) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); }));
 const keys = {};
 addEventListener('keydown', e => {
   if (e.key === 'Escape' || e.key === 'p') return mode === 'pause' ? resume() : pause();
-  if (mode !== 'play' || e.target.tagName === 'BUTTON') return; keys[e.key] = 1; if (e.key === ' ' && !e.repeat) grab(); if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault();
+  if (mode !== 'play' || e.target.tagName === 'BUTTON') return; keys[e.key] = 1; if (e.key === ' ' && !e.repeat) grab(); if (!e.repeat) { const k = e.key.toLowerCase(); if (k === 'a') swerve(-1); if (k === 'd') swerve(1); if (k === 'w') jump(); if (k === 's') slide(); } if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', e => delete keys[e.key]);
 document.addEventListener('visibilitychange', () => document.hidden && pause());
@@ -668,7 +767,8 @@ addEventListener('resize', size); size();
 const step = dt => {
   street(dt); dogFrame(dt); drive(dt); props.forEach(p => { p.wv += (-p.w * 190 - p.wv * 7) * dt; p.w += p.wv * dt; p.g.rotation.z = p.w * .12; });
   for (const a of arms) { a.frame(dt, clock, mode === 'play' ? .25 + G.time / ROUND * .75 : .1); if (a.state === 'lunge' && a.t >= REACH) contact(a); }
-  for (const b of balls) {
+  for (const b of [...balls, ...flies]) {
+    if (b.state === 'off') { b.g.visible = false; continue; }
     if (b.state === 'held') {
       b.t += dt; const h = b.arm.gripWorld(); b.vel.copy(h).sub(b.pos).multiplyScalar(4); b.pos.lerp(h, 1 - Math.exp(-38 * dt));
       if (b.t < .3) b.squash = Math.max(b.squash, .28);
@@ -689,8 +789,11 @@ const frame = now => {
     // the round runs on the wall clock, never on frame count
     if (G.since > QUICK && G.streak) G.streak = 0;
     const sec = Math.max(0, Math.ceil(ROUND - G.time)), stage = Math.min(3, Math.floor(G.time / STAGE));
-    if (stage > G.stage) { G.stage = stage; toast(ZONES[stage].name + '!'); S.beep(2); if (ball.state === 'free') ball.r = STAGES[stage].r; }
+    if (stage > G.stage) { G.stage = stage; toast(ZONES[stage].name + '!'); S.beep(2); if (ball.state === 'free' && ball.kind !== 'king') ball.r = STAGES[stage].r; }
     if (sec !== G.sec) { G.sec = sec; if (sec <= 10 && sec) { S.beep(); S.heart(); } }
+    if (!G.king && G.time > ROUND - 15) { // finale
+      G.king = 1; chase.on = 0; squirrel.visible = false; item.on = 0; zoom.on = 0; trail.list.forEach(g => g.visible = false); run.hold = 0; wipeRoad(); if (ball.state === 'free') { ball.state = 'gone'; ball.goal = 0; } nextBall = .5; toast('The Dingle King! 10 grabs!'); say('Not him. Anyone but him.'); S.horn();
+    }
     if (G.time >= ROUND) finish();
     const kx = (keys.ArrowRight || 0) - (keys.ArrowLeft || 0), ky = (keys.ArrowUp || 0) - (keys.ArrowDown || 0); if (kx || ky) { look.x = clamp(look.x + kx * 1.5 * dt, -1, 1); look.y = clamp(look.y + ky * 1.9 * dt, -1, 1); }
     if (ball.state !== 'free') { nextBall -= dt; if (nextBall <= 0) spawn(); }
@@ -700,20 +803,23 @@ const frame = now => {
   const n = Math.max(1, Math.ceil(dt / .009)); for (let i = 0; i < n; i++) step(dt / n);
   if (ball.state === 'free' && Math.random() < ball.vel.length() * dt * 9) shed(ball.pos, 1, .12);
   look.yaw += (-look.x * .075 - look.yaw) * (1 - Math.exp(-7 * dt)); look.pitch += (look.y * .045 - look.pitch) * (1 - Math.exp(-7 * dt));
-  cam.position.copy(EYE); const jog = calm ? 0 : Math.min(1, run.v / 4); cam.position.y += Math.abs(Math.sin(run.ph)) * .016 * jog; cam.position.x += Math.sin(run.ph) * .009 * jog; cam.rotation.set(PITCH + look.pitch, look.yaw, Math.sin(run.ph) * .007 * jog); cam.updateMatrixWorld();
+  cam.position.copy(EYE); const jog = calm ? 0 : Math.min(1, run.v / 4); cam.position.y += Math.abs(Math.sin(run.ph)) * .016 * jog; cam.position.x += Math.sin(run.ph) * .009 * jog; cam.rotation.set(PITCH + look.pitch, look.yaw, Math.sin(run.ph) * .007 * jog - clamp(me.v * .02, -.07, .07)); cam.updateMatrixWorld();
   cam0.copy(cam); cam0.updateMatrixWorld(); // unshaken camera used for aiming
   trauma = Math.max(0, trauma - dt * 2.4); shakeT += dt * 34; if (!calm) { const k = trauma * trauma * .05; cam.rotation.x += Math.sin(shakeT * 1.3) * k; cam.rotation.y += Math.sin(shakeT * 1.7 + 1) * k; cam.rotation.z += Math.sin(shakeT * 1.1 + 2) * k * 1.4; }
   burstT += dt * 3.2; burst.visible = burstT < 1; if (burst.visible) { burst.scale.setScalar(.03 + ease(burstT) * .13); burst.material.opacity = 1 - burstT; }
   if ((bubbleT -= dt) > 0) { const q = project(dog.head.getWorldPosition(v3())), e = $('bubble'), w = e.offsetWidth; e.style.transform = `translate(${clamp(q.x - w * .3, 12, innerWidth - w - 12)}px,${clamp(q.y + innerHeight * .13, 120, innerHeight * (mode === 'end' && innerWidth < 641 ? .16 : .5))}px)`; } else $('bubble').hidden = true;
   $('ring').style.transform = `translate(${(look.x + 1) / 2 * innerWidth}px,${(1 - look.y) / 2 * innerHeight}px)`;
-  S.frame(relPos(ball.pos), ball.vel.length(), clamp(G.time / ROUND * .7 + G.streak * .04, 0, 1), mode === 'play' && ball.state === 'free', mode === 'play' ? G.stage : -1, chase.on > 0);
+  S.frame(relPos(ball.pos), ball.vel.length(), clamp(G.time / ROUND * .7 + G.streak * .04, 0, 1), mode === 'play' && ball.state === 'free', mode === 'play' ? G.stage + (G.king === 1 || zoom.on > 0 ? 3 : 0) : -1, chase.on > 0);
   // drop resolution on slow machines; resizing clears the canvas, so it happens before drawing
   avg = lerp(avg, Math.min(real * 1000, 100), .04); if (avg > 23 && ++slow > 45 && ratio > .8) { ratio *= .82; renderer.setPixelRatio(ratio); size(); slow = 0; } else if (avg < 20) slow = 0;
   renderer.render(scene, cam);
+  if (snap > 0 && (snap -= dt) <= 0) { // souvenir photo, copied straight after drawing
+    const c = renderer.domElement, k = Math.min(c.width / 480, c.height / 320), w = 480 * k, h = 320 * k; film.getContext('2d').drawImage(c, (c.width - w) / 2, (c.height - h) * .45, w, h, 0, 0, 480, 320); G.photo = film.toDataURL('image/jpeg', .8);
+  }
 };
 document.fonts?.load('40px "Lilita One"').catch(() => {});
 spawn();
 $('start').disabled = false; $('start').textContent = 'Full chase, 2 min'; $('quick').disabled = false;
-window.dingleberry = { get g() { return G; }, get ball() { return ball; }, get mode() { return mode; }, arms, look, project, STAGES, step, dog, brain, run, chase, toot }; // for tests and tinkering
+window.dingleberry = { get g() { return G; }, get ball() { return ball; }, get mode() { return mode; }, arms, look, project, STAGES, step, dog, brain, run, chase, toot, fx, item, take, me, road, place, swerve, jump, slide, spawn, zoom, addZoom, flies, trail }; // for tests and tinkering
 requestAnimationFrame(t => { prev = t; frame(t); });
 })();
