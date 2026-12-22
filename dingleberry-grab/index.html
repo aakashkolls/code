@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dingleberry Grab</title>
+<meta name="claude:search" content="Dingleberry Grab is a 60-second first-person arcade catching game. Two realistic 3D hands reach into a sunny blue laundry room to snatch a small fuzzy ball with eyes that darts, bounces and hides behind detergent and towels. Click or tap to grab, build streak multipliers, and watch the clock on the left wrist. A reflex and aim game, like whack-a-mole or fly catching.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#14283a;--paper:#fffdf6;--sun:#ffc92e;--red:#d8402f;--sky:#7fb4d2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+h1,h2,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.02;margin:0}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+.playing #stage{cursor:none}
+#hud{position:fixed;inset:0;pointer-events:none;padding:16px 20px;opacity:0;transition:opacity .2s}
+.live #hud{opacity:1}
+#hud .tl{position:absolute;left:20px;top:14px}
+#score{font-size:clamp(52px,9vh,84px);color:var(--paper);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;display:block}
+#hud .combo{display:flex;align-items:center;gap:10px;margin-top:4px}
+#mult{background:var(--sun);border-radius:8px;padding:3px 10px;font-size:24px}
+#mult.off{background:var(--paper)}
+#fuse{width:96px;height:10px;border-radius:5px;background:var(--ink);overflow:hidden}
+#fuse i{display:block;height:100%;background:var(--sun);transform-origin:left;transform:scaleX(0)}
+#clock{position:absolute;top:16px;left:50%;transform:translateX(-50%);font-size:44px;color:var(--paper);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;display:none}
+#clock.on{display:block}#clock.hot{color:var(--sun);font-size:64px}
+@media(max-width:640px){#clock{top:120px}}
+#toast{position:absolute;top:24%;left:0;right:0;text-align:center;font-size:clamp(34px,7vw,60px);color:var(--paper);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;opacity:0}
+#toast.go{animation:toast 1.3s ease-out}
+@keyframes toast{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.06)}25%{transform:none}75%{opacity:1}100%{opacity:0}}
+.pop{position:absolute;font-size:44px;color:var(--sun);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;animation:pop .75s ease-out forwards;margin:-30px 0 0 -26px}
+.pop.no{color:var(--paper);font-size:26px;-webkit-text-stroke-width:5px}
+@keyframes pop{0%{transform:scale(.4)}20%{transform:scale(1.25)}100%{transform:translateY(-70px);opacity:0}}
+#ring{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid var(--paper);box-shadow:0 0 0 2px var(--ink),inset 0 0 0 2px var(--ink);display:none}
+#ring::after{content:"";position:absolute;inset:16px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 2px var(--ink)}
+.playing #ring{display:block}
+#tools{position:fixed;right:16px;top:16px;display:flex;gap:8px}
+button{font:800 16px/1 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:#fff3c4}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.main{font:400 28px/1 "Lilita One",Impact,sans-serif;background:var(--sun);min-height:62px;padding:0 34px;box-shadow:0 5px 0 var(--ink)}
+.main:hover{background:#ffd863}.main:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+#pause{display:none}.live #pause{display:block}
+.card{position:fixed;left:clamp(16px,6vw,90px);top:50%;transform:translateY(-50%);width:min(430px,calc(100vw - 32px));max-height:calc(100% - 24px);overflow:auto;padding:4px}
+.card[hidden]{display:none}
+.card h1{font-size:clamp(48px,10vw,82px);color:var(--paper);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;margin:0 0 14px}
+.tag{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:20px 22px}
+.tag p{margin:0 0 16px}
+#end .top{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px}#end .big{font-size:80px}
+#end .row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:2px solid var(--ink)}
+#end .row b{font-size:20px}
+#bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 14px;font-size:14px;text-align:center}
+#bars div{display:flex;flex-direction:column;justify-content:flex-end;height:84px}
+#bars i{display:block;background:var(--red);border-radius:6px 6px 0 0;min-height:3px}
+@media(max-width:640px){.card{left:16px;top:auto;bottom:16px;transform:none}#end .big{font-size:68px}#end .row{padding:4px 0}}
+@media(prefers-reduced-motion:reduce){#toast.go,.pop{animation-timing-function:step-end}}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="Game view. Move to aim, click or tap to grab. Arrow keys aim and space grabs."></div>
+<div id="hud">
+  <div class="tl"><span id="score" class="big">0</span>
+    <div class="combo"><span id="mult" class="big off">x1</span><span id="fuse"><i></i></span></div></div>
+  <div id="clock" class="big">60</div>
+  <div id="toast" class="big" role="status"></div>
+  <div id="ring"></div>
+</div>
+<div id="tools"><button id="pause">Pause</button><button id="sound" aria-pressed="true">Sound on</button></div>
+<section id="intro" class="card">
+  <h1>Dingleberry Grab</h1>
+  <div class="tag">
+    <p>One loose dingleberry. Sixty seconds. Click or tap right on it to snatch it before it darts off.</p>
+    <p>Three quick catches without a miss raises your multiplier. It gets faster and smaller every 15 seconds. Your watch keeps the time.</p>
+    <button id="start" class="main" disabled>Loading</button>
+  </div>
+</section>
+<section id="hold" class="card" hidden><div class="tag"><h2 style="font-size:44px;margin-bottom:16px">Paused</h2><button id="resume" class="main">Keep grabbing</button></div></section>
+<section id="end" class="card" hidden>
+  <div class="tag">
+    <div class="top"><h2 id="verdict" style="font-size:28px"></h2><div id="final" class="big">0</div></div>
+    <div class="row"><span>Accuracy</span><b id="acc"></b></div>
+    <div class="row"><span>Caught</span><b id="caught"></b></div>
+    <div class="row"><span>Longest streak</span><b id="streak"></b></div>
+    <div class="row"><span>Your best score</span><b id="best"></b></div>
+    <div id="bars" aria-label="Catches in each 15 seconds"></div>
+    <button id="again" class="main">Play again</button>
+  </div>
+</section>
+<script src="hand.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
