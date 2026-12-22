@@ -14,10 +14,10 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- Rules ---------- */
 const QUICK = 3.5, REACH = .1; let ROUND = 120, STAGE = 30; // seconds; the quick game is 60 and 15
 const STAGES = [ // speed m/s, rest s, radius m, chance to hide behind an object, wobble, juke interval s
-  { v: .75, rest: .5,  r: .040, hide: .12, wob: .25, juke: 1.6 },
-  { v: 1.1, rest: .32, r: .036, hide: .30, wob: .55, juke: 1.0 },
-  { v: 1.5, rest: .2,  r: .032, hide: .38, wob: .9,  juke: .65 },
-  { v: 1.95, rest: .1, r: .028, hide: .45, wob: 1.3, juke: .42 }];
+  { v: .62, rest: .62, r: .045, hide: .10, wob: .2,  juke: 1.9 },
+  { v: .9,  rest: .44, r: .041, hide: .22, wob: .42, juke: 1.3 },
+  { v: 1.2, rest: .3,  r: .038, hide: .30, wob: .7,  juke: .9 },
+  { v: 1.55, rest: .2, r: .034, hide: .36, wob: 1,   juke: .62 }];
 const multOf = streak => Math.min(5, 1 + Math.floor(streak / 3));
 
 /* ---------- Renderer ---------- */
@@ -274,7 +274,7 @@ for (const [z, up] of [[.02, dog.hips], [-.56, dog.g]]) for (const s of [-1, 1])
   for (const s of [-1, 1]) mesh(new T.SphereGeometry(.0085, 12, 10), std('#000', .9), s * .015, -.006, .0275, nose);
   for (const s of [-1, 1]) {
     const e = mesh(new T.SphereGeometry(.0195, 20, 16), std('#4a2812', .1), s * .049, .03, .108, h), pu = mesh(new T.SphereGeometry(.0115, 14, 12), blk, 0, 0, .0105, e); mesh(new T.SphereGeometry(.005, 8, 8), new T.MeshBasicMaterial({ color: '#fff' }), -.006, .008, .011, pu);
-    const ear = fur(h, [s * .122, -.045, -.005], [.026, .125, .055], .036, [0, 0, 0, 1], 1); ear.rotation.z = s * .16;
+    const ear = fur(h, [s * .122, -.045, -.005], [.026, .125, .055], .036, [0, 0, 0, 1], 1); ear.rotation.z = s * .16; (dog.ears ||= []).push([ear, s]);
   }
   const tongue = mesh(smallGeo, std('#e2717b', .4), 0, -.118, .185, h); tongue.scale.set(.021, .036, .008); tongue.rotation.x = -.25; dog.tongue = tongue;
 }
@@ -297,7 +297,14 @@ const dogFrame = dt => {
   d.next -= dt; if (d.next < 0) { d.swipe = 1; d.dir = Math.random() < .5 ? -1 : 1; d.next = [3.6, 2.5, 1.8, 1.3][st] * rnd(.8, 1.3); if (live) S.swish(relPos(ball.pos)); }
   d.swipe = Math.max(0, d.swipe - dt / [.95, .85, .75, .65][st]);
   d.tail.rotation.z = Math.sin(d.ph * 2) * .42 * (1 - d.swipe) + d.dir * 3.7 * Math.sin(Math.PI * smooth(d.swipe)) ** 1.0; d.tail.rotation.x = .12 - .42 * Math.sin(Math.PI * d.swipe);
-  d.head.rotation.y += ((chase.on > 0 ? -.55 : .42) - d.head.rotation.y) * (1 - Math.exp(-9 * dt)); d.head.rotation.z = Math.sin(d.ph * (chase.on > 0 ? 3 : .5)) * .09; d.head.position.y = .66 + d.hop * .5 + Math.sin(clock * 9) * .002; d.tongue.scale.y = .034 + Math.sin(clock * 9) * .004;
+  // head: glances between you, the road and the sky, tilts, and bobs with the gallop; [turn, nod, tilt]
+  const m = d.mood ||= { t: 0, to: [.42, 0, 0], v: [0, 0, 0] }; m.t -= dt;
+  if (m.t < 0) { m.t = rnd(.6, 1.7); m.to = pick([[.42, .05, 0], [.5, .12, .38], [.35, .1, -.36], [-.75, 0, .05], [-1.25, .08, 0], [.95, .1, -.12], [.2, -.38, .1], [.45, .3, 0]]); }
+  const hands = arms.find(a => a.state === 'lunge' || a.state === 'close'), aimAt = chase.on > 0 ? [-.55 + Math.sin(clock * 5) * .12, -.05, Math.sin(clock * 11) * .1] : hands ? [.62, .2, hands.side * -.2] : m.to; // whips round when you grab
+  const R = ['y', 'x', 'z']; R.forEach((ax, k) => { m.v[k] += ((aimAt[k] - d.head.rotation[ax]) * 120 - m.v[k] * 13) * dt; d.head.rotation[ax] += m.v[k] * dt; });
+  d.head.position.set(-.5 + Math.sin(gal) * .018 * pace, .66 + d.hop * .5 + Math.sin(gal * 2 + 1.2) * .03 * pace + Math.sin(clock * 9) * .002, -.36 + Math.cos(gal * 2) * .02 * pace);
+  d.ears.forEach(([e, s]) => { e.rotation.z = s * (.16 + Math.max(0, Math.sin(gal * 2 + 2.4)) * .55 * pace + Math.abs(m.v[0]) * .06 + d.leap * 3); e.rotation.x = clamp(m.v[1] * -.08, -.4, .4); });
+  d.tongue.rotation.z = Math.sin(gal * 2) * .35 * pace; d.tongue.scale.y = .034 + Math.sin(clock * 9) * .004;
   const b = furU.dent.value; if (ball.state === 'free') b.set(ball.pos.x, ball.pos.y, ball.pos.z, ball.r * 1.15); else b.w = Math.max(.001, b.w * Math.exp(-9 * dt));
 };
 const balls = [new Fuzz(), new Fuzz(), new Fuzz()]; let ball = balls[0];
@@ -574,7 +581,7 @@ const drive = dt => {
   // it notices when you hover on it for too long
   const s = project(B.pos), m = { x: (look.x + 1) / 2 * innerWidth, y: (1 - look.y) / 2 * innerHeight };
   b.near = Math.hypot(s.x - m.x, s.y - m.y) < innerHeight * .09 ? b.near + dt : 0;
-  if (mode === 'play' && b.near > .55 - G.stage * .1 && b.cool < 0) { think(st); b.cool = 1.1 - G.stage * .15; b.near = 0; }
+  if (mode === 'play' && b.near > .8 - G.stage * .12 && b.cool < 0) { think(st); b.cool = 1.1 - G.stage * .15; b.near = 0; }
   B.vel.z = 0; B.pos.addScaledVector(B.vel, dt);
   const q = local(); let z = rump(q.x, q.y);
   for (let i = 0; (z === null || q.y < .18) && i < 40; i++) { q.x *= .96; q.y += (.385 - q.y) * .05; z = rump(q.x, q.y); B.vel.multiplyScalar(.9); } // stay on the fluff
@@ -595,7 +602,7 @@ const sightBlocked = () => { // hidden only if the centre and both sides are cov
 };
 const onTarget = () => {
   if (ball.state !== 'free') return false; const s = project(ball.pos), x = (look.x + 1) / 2 * innerWidth, y = (1 - look.y) / 2 * innerHeight, pxm = innerHeight / 2 / halfH(-ball.pos.z);
-  return Math.hypot(s.x - x, s.y - y) < ball.r * 1.35 * pxm + Math.max(12, innerHeight * .02);
+  return Math.hypot(s.x - x, s.y - y) < ball.r * 1.6 * pxm + Math.max(16, innerHeight * .028);
 };
 const grab = () => {
   if (mode !== 'play') return; look.sx = look.x; look.sy = look.y;
