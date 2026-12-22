@@ -1,7 +1,7 @@
 /* All sound is synthesised here. Positions are metres relative to the player's head;
    PannerNode HRTF gives the binaural placement, a generated impulse response gives the room. */
 window.Sound = (() => {
-  let ac, out, room, noise, rustle, on = true, breathAt = 0;
+  let ac, out, room, noise, rustle, on = true, breathAt = 0, beatAt = 0, beat = 0;
   const init = () => {
     if (ac) { ac.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext;
@@ -58,15 +58,28 @@ window.Sound = (() => {
     g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(g).connect(p); o.start(t); o.stop(t + dur + .02); o.onended = () => p.disconnect();
   };
+  // Bouncy chase tune: oom-pah bass, off-beat plucks and a silly lead that climbs with each stage.
+  const note = (at, midi, dur, vol, type) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = 440 * 2 ** ((midi - 69) / 12); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .008); g.gain.exponentialRampToValueAtTime(.0001, at + dur); o.connect(g).connect(out); o.start(at); o.stop(at + dur + .02); };
+  const ROOT = [0, 0, 5, 7], LEAD = [12, 0, 16, 12, 19, 0, 16, 0, 21, 19, 16, 0, 12, 14, 16, 0, 17, 0, 21, 17, 24, 0, 21, 0, 23, 19, 14, 0, 19, 17, 14, 11];
+  const music = (stage, hush) => {
+    const t = ac.currentTime; if (beatAt < t - .2) { beatAt = t + .05; beat = 0; }
+    while (beatAt < t + .15) {
+      const i = beat % 32, r = 43 + stage + ROOT[i >> 3];
+      if (hush) { if (i % 2 === 0) note(beatAt, 79 + (i % 4), .05, .03, 'triangle'); } // tiptoe while the squirrel is out
+      else { if (i % 4 === 0) note(beatAt, r - (i % 8 ? 5 : 0), .16, .17, 'triangle'); if (i % 4 === 2) for (const k of [12, 16, 19]) note(beatAt, r + k, .07, .022, 'square'); if (LEAD[i]) note(beatAt, 55 + stage + LEAD[i], .11, .035, 'square'); }
+      beatAt += 60 / (150 + stage * 12) / 2; beat++;
+    }
+  };
   return {
     init,
     toggle() { on = !on; if (ac) out.gain.setTargetAtTime(on ? .9 : 0, ac.currentTime, .02); return on; },
     sleep(v) { if (ac) v ? ac.suspend() : ac.resume(); },
     // Called every frame. effort 0..1 speeds the breathing up.
-    frame(pos, speed, effort, active) {
+    frame(pos, speed, effort, active, stage = -1, hush) {
       if (!ac || ac.state !== 'running') return;
       const t = ac.currentTime;
       place(rustle.p, ...pos);
+      if (stage >= 0) music(stage, hush); else beatAt = 0;
       const flutter = .6 + .4 * Math.sin(t * 47) * Math.sin(t * 31);
       rustle.g.gain.setTargetAtTime(active ? Math.min(.5, speed * .26) * flutter : 0, t, .02);
       rustle.bp.frequency.setTargetAtTime(2400 + speed * 1300, t, .03);
@@ -93,6 +106,12 @@ window.Sound = (() => {
     swish(pos) { puff({ dur: .4, f0: 700, f1: 1500, q: .8, vol: .3, pos, attack: .5 }); },
     step(x, v) { puff({ dur: .09, f0: 420, f1: 130, q: .7, vol: .4 * v, pos: [x, -.48, -.1], attack: .06 }); puff({ at: .015, dur: .07, f0: 3200, f1: 1800, q: .8, vol: .09 * v, pos: [x, -.48, -.1] }); for (const at of [.05, .12]) puff({ at, dur: .04, f0: 700, f1: 260, vol: .16 * v, pos: [x, -.45, -1.1], attack: .1 }); },
     crunch(pos) { for (let i = 0; i < 9; i++) puff({ at: i * .028, dur: .06, f0: 2600 + Math.random() * 2600, f1: 1700, q: 1.2, vol: .3, pos, attack: .15 }); },
+    toot(pos) { // flappy sawtooth with a wobbling pitch
+      if (!ac) return; const t = ac.currentTime, d = .45 + Math.random() * .35, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), am = ac.createGain(), g = ac.createGain(), f = filt('lowpass', 750, 3), p = pan(...pos), b = 85 + Math.random() * 45;
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(b * 1.25, t); o.frequency.linearRampToValueAtTime(b * .8, t + d * .7); o.frequency.linearRampToValueAtTime(b * 1.5, t + d); l.type = 'square'; l.frequency.setValueAtTime(34, t); l.frequency.linearRampToValueAtTime(17, t + d); lg.gain.value = .5; am.gain.value = .5; l.connect(lg).connect(am.gain);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.6, t + .03); g.gain.setValueAtTime(.6, t + d * .8); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(am).connect(f).connect(g).connect(p); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); o.onended = () => p.disconnect();
+    },
+    shine(pos) { [0, 4, 7, 12].forEach((n, i) => tone({ at: i * .055, f0: 1319 * 2 ** (n / 12), dur: .25, vol: .12, pos, type: 'triangle' })); },
     knock(pos) { tone({ f0: 310, f1: 210, dur: .09, vol: .4, pos, type: 'triangle' }); },
     beep(n = 1) { for (let i = 0; i < n; i++) tone({ at: i * .13, f0: 2050, dur: .07, vol: .13, pos: [-.25, -.25, -.4], type: 'square' }); },
     heart() { tone({ f0: 62, f1: 42, dur: .13, vol: .7, pos: [0, -.3, 0] }); tone({ at: .17, f0: 54, f1: 38, dur: .15, vol: .5, pos: [0, -.3, 0] }); },
