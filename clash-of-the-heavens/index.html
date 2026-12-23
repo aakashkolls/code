@@ -2781,7 +2781,7 @@ function framePathAdd(c, side, w, h) { if (side === 'greek') { c.moveTo(w * 0.98
 /* What a player is called on screen. */
 const tagOf = i => (Online.on ? (i === Online.me ? 'You' : 'Rival') : G.f[i] && G.f[i].cpu ? 'CPU' : 'P' + (i + 1));
 function drawHud(c) {
-  if (Online.on) label(c, `Online, ${Math.round(Online.ping)} ms`, 18, 34, FONT.ui(22), '#fff6e6', { w: 4 });
+  if (Online.on) label(c, `Online, ${Math.round(Online.ping)} ms${Online.link ? ', ' + Online.link.via() : ''}`, 18, 34, FONT.ui(22), '#fff6e6', { w: 4 });
   const w = VIEW.w, pw = 374, gap = Math.min(20, (w - pw * 2) / 4), x0 = w / 2 - pw - gap, y = VIEW.h - 98;
   G.f.forEach((f, i) => {
     const x = i ? w / 2 + gap : x0, col = PLAYER_COL[i], g = f.god, out = f.stocks <= 0;
@@ -2944,34 +2944,38 @@ function readMessage(m) {
   return m;
 }
 
-/* ---- two ways to reach another player ----
-   A link offers inbox() for new messages, send(message), alive() and close(). */
+/* ---- ways to reach another player ----
+   A link offers inbox() for new messages, send(message), open(), alive() and close(). */
 
 /* Inside Claude, everybody who has the page open shares a room, and each page shows the others one small note. */
 function roomLink(room, code) {
   const seen = new Map(), stop = room.onPeers(() => Online.nudge()); let missing = 0;
   return {
+    open: () => true, via: () => 'shared page',
     inbox() { const out = []; for (const p of room.peers()) { const m = !p.sameTab && p.presence && p.presence.m; if (!m || m.k !== code || seen.get(p.peer) === m) continue; seen.set(p.peer, m); out.push(m); } return out; },
     send(m) { Promise.resolve(room.presence({ m })).catch(() => {}); },
     alive(mate, now) { if (room.peers().some(p => !p.sameTab && p.presence && p.presence.m && p.presence.m.id === mate)) missing = 0; else if (!missing) missing = now; return !missing || now - missing < 5000; },
     close(last, now) { if (typeof stop === 'function') stop(); if (last) this.send(last); setTimeout(() => { if (!Online.link) this.send(null); }, last && !now ? 900 : 0); }
   };
 }
-/* Anywhere else, the free PeerJS matchmaking server introduces the two browsers; then they talk directly.
-   The relay addresses are that project's public ones, for networks that do not allow a direct route. */
+/* Anywhere else, five free public services are tried at once, and any single one of them is enough.
+   `server` introduces the two browsers, which then talk directly. That is the quickest route, but many networks
+   do not allow it. The relays pass small notes between any two web pages, so they work almost everywhere. */
 const WIRE = {
   server: 'wss://0.peerjs.com/peerjs',
-  ice: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }]
+  ice: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }],
+  relays: [['wss://broker.emqx.io:8084/mqtt'], ['wss://broker.hivemq.com:8884/mqtt'], ['wss://test.mosquitto.org:8081/mqtt'], ['wss://public.cloud.shiftr.io/', 'public']]
 };
-function wireLink(code, host, fail) {
-  const inbox = [], door = 'coth-' + code, name = host ? door : door + '-' + uid(), token = uid();
-  let ws = null, pc = null, ch = null, far = host ? '' : door, early = [], ready = false, over = false, opened = false, tries = 0, giveUp = 0, callAt = 0;
+/* Route 1: a direct WebRTC line, set up through the PeerJS matchmaking server. */
+function directRoute(code, host, taken) {
+  const inbox = [], door = 'coth-' + code, name = host ? door : `${door}-${Online.id}`, token = uid();
+  let ws = null, pc = null, ch = null, far = host ? '' : door, early = [], ready = false, over = false, opened = false, tries = 0, giveUp = 0, callAt = 0, why = '';
   const tell = (type, payload, dst = far) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type, payload, dst })); };
   const hang = () => { clearInterval(beat); clearTimeout(giveUp); if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; ws.close(); ws = null; } };
-  const end = why => { if (over) return; over = true; hang(); if (pc) pc.close(); fail(why); };
+  const end = reason => { if (over) return; over = true; why = reason; hang(); if (pc) pc.close(); if (reason === 'taken') taken(); };
   const beat = setInterval(() => tell('HEARTBEAT'), 5000);
   /* a guest who vanished half way must not block the room */
-  const drop = () => { if (pc) pc.close(); pc = ch = null; early = []; ready = false; if (host && !opened) { far = ''; clearTimeout(giveUp); } else end(opened ? 'left' : 'route'); };
+  const drop = () => { if (pc) pc.close(); pc = ch = null; early = []; ready = false; clearTimeout(giveUp); if (host && !opened) far = ''; else end(opened ? 'left' : 'route'); };
   const listen = c => {
     ch = c; c.onopen = () => { if (ch !== c) return; opened = true; Online.sentAt = 0; Online.nudge(); clearTimeout(giveUp); setTimeout(hang, 1500); }; c.onclose = () => { if (ch === c) drop(); };
     c.onmessage = e => { if (typeof e.data === 'string' && e.data.length < 4096 && inbox.length < 200) try { inbox.push(JSON.parse(e.data)); } catch (err) { /* not one of ours */ } Online.nudge(); };
@@ -2992,7 +2996,7 @@ function wireLink(code, host, fail) {
     else if (msg.type === 'EXPIRE') { if (!host && !opened) end('none'); }
     else if (msg.type === 'OFFER' && host && typeof d.sdp === 'string') {
       if (pc && !opened && performance.now() - callAt > 4000) drop();   /* an attempt that got nowhere makes way for the next one */
-      if (pc) return tell('ANSWER', { full: true }, msg.src);
+      if (pc || (Online.mate && msg.src !== `${door}-${Online.mate}`)) return tell('ANSWER', { full: true }, msg.src);
       far = msg.src; const p = call();
       try { await settle(p, { type: 'offer', sdp: d.sdp }); await p.setLocalDescription(await p.createAnswer()); if (pc === p) tell('ANSWER', { type: 'answer', sdp: p.localDescription.sdp }); } catch (err) { if (pc === p && !opened) drop(); }
     }
@@ -3007,12 +3011,82 @@ function wireLink(code, host, fail) {
   };
   dial();
   return {
-    inbox: () => inbox.splice(0),
+    why: () => why, inbox: () => inbox.splice(0), ready: () => !over && !!ch && ch.readyState === 'open', open: () => opened ? !over : !!ws && ws.readyState === 1,
     send(m) { if (ch && ch.readyState === 'open' && ch.bufferedAmount < 60000) ch.send(JSON.stringify(m)); },
-    alive: () => true,
     /* a phone may cut the line while its owner is in another app, sending the code */
     wake() { if (host && !pc && !over && ws) { ws.onclose = null; ws.close(); dial(); } },
     close(last, now) { over = true; if (!opened && !host) tell('LEAVE', null); if (last) for (let i = 0; i < 4; i++) this.send(last); hang(); const p = pc; if (p && now) p.close(); else if (p) setTimeout(() => p.close(), last ? 400 : 0); }
+  };
+}
+/* Routes 2 to 5: a relay. It speaks MQTT 3.1.1, and this is all of it that the game needs. */
+function relayRoute([url, user], code, host) {
+  const inbox = [], enc = new TextEncoder(), dec = new TextDecoder(), topic = side => `clash-of-the-heavens/${code}/${side}`;
+  let ws = null, rest = new Uint8Array(0), up = false, over = false, tries = 0, timer = 0;
+  const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const put = (type, body) => { const head = [type]; let n = body.length; do { head.push((n & 127) | (n > 127 ? 128 : 0)); n >>= 7; } while (n); if (ws && ws.readyState === 1) ws.send(new Uint8Array([...head, ...body])); };
+  const take = (type, body) => {
+    if (type === 2) { if (body[1] === 0) put(0x82, [0, 1, ...str(topic(host ? 'guest' : 'host')), 0]); else ws.close(); }
+    else if (type === 9) { up = body[2] < 3; tries = 0; Online.sentAt = 0; Online.nudge(); }
+    else if (type === 3) { if (body.length < 4096 && inbox.length < 200) try { inbox.push(JSON.parse(dec.decode(body.subarray(2 + ((body[0] << 8) | body[1]))))); } catch (e) { /* not one of ours */ } Online.nudge(); }
+  };
+  const hang = () => { clearTimeout(timer); up = false; if (ws) { ws.onopen = ws.onclose = ws.onmessage = null; ws.close(); ws = null; } };
+  const dial = () => {
+    rest = new Uint8Array(0); ws = new WebSocket(url, 'mqtt'); ws.binaryType = 'arraybuffer';
+    ws.onopen = () => put(0x10, [...str('MQTT'), 4, user ? 0xc2 : 2, 0, 120, ...str('coth' + uid(16)), ...(user ? [...str(user), ...str(user)] : [])]);
+    /* packets may arrive in pieces, or several at once */
+    ws.onmessage = e => {
+      const all = new Uint8Array(rest.length + e.data.byteLength); all.set(rest); all.set(new Uint8Array(e.data), rest.length); let at = 0;
+      while (at < all.length) {
+        let size = 0, k = at + 1, shift = 0, more = true; while (more && k < all.length && shift < 28) { size |= (all[k] & 127) << shift; shift += 7; more = all[k++] > 127; }
+        if (size > 65536 || (more && shift > 27)) return ws.close();
+        if (more || k + size > all.length) break;
+        take(all[at] >> 4, all.subarray(k, k + size)); at = k + size;
+      }
+      rest = all.slice(at);
+    };
+    ws.onclose = () => { up = false; timer = setTimeout(dial, Math.min(8000, 1000 * 2 ** tries++)); };
+  };
+  const beat = setInterval(() => put(0xc0, []), 40000);
+  dial();
+  return {
+    inbox: () => inbox.splice(0), ready: () => up, open: () => up,
+    send(m) { if (ws && ws.bufferedAmount < 8000) put(0x30, [...str(topic(host ? 'host' : 'guest')), ...enc.encode(JSON.stringify(m))]); },
+    wake() { if (!up && !over) { hang(); dial(); } },
+    close(last) { over = true; if (last && up) this.send(last); put(0xe0, []); clearInterval(beat); hang(); }
+  };
+}
+/* All routes together. Every message says when it was sent, so the quickest route is easy to tell: it carries the
+   buttons, and the others only keep in touch, ready to take over. */
+function netLink(code, host, taken) {
+  const direct = window.RTCPeerConnection ? directRoute(code, host, taken) : null, relays = WIRE.relays.map(r => relayRoute(r, code, host)), routes = direct ? [direct, ...relays] : relays;
+  for (const r of routes) { r.seen = r.sent = -1e9; r.lag = 0; }
+  let lead = null, listening = 0; const fresh = (r, now, ms) => !!r && r.ready() && now - r.seen < ms;
+  return {
+    routes, open: () => routes.some(r => r.open()), alive: () => true, via: () => (lead && lead === direct ? 'direct' : 'relay'),
+    inbox() {
+      const now = performance.now(), out = [];
+      for (const r of routes) for (const m of r.inbox()) { out.push(m); if (!m || typeof m.p !== 'number') continue; const lag = now - m.p; r.lag = now - r.seen > 5000 ? lag : lerp(r.lag, lag, 0.15); r.seen = now; }
+      return out;
+    },
+    send(m) {
+      const now = performance.now(), lost = Online.state !== 'up' || now - Online.heardAt > 500;
+      if (fresh(direct, now, 1000)) lead = direct;
+      else { let best = null; for (const r of relays) if (fresh(r, now, 4000) && (!best || r.lag < best.lag)) best = r; if (best && (lead === direct || !fresh(lead, now, 4000) || best.lag < lead.lag - 20)) lead = best; }
+      for (const r of routes) {
+        if (!r.ready() || now - r.sent < (r === direct ? 0 : r === lead || lost ? (Online.live ? 45 : 90) : 1000)) continue;
+        if (Online.state === 'wait' && r !== direct && now - r.seen > 5000 && !m.x) continue;   /* an empty room stays silent until somebody knocks */
+        r.sent = now; r.send(m);
+      }
+    },
+    /* For a guest: the reason to stop looking, or nothing while there is still hope. */
+    stop(now, since) {
+      if (Online.mate) return now - since > 30000 ? 'route' : '';
+      if (!relays.some(r => r.ready())) listening = 0; else if (!listening) listening = now;
+      const why = direct ? direct.why() : 'server', tired = listening ? now - listening > 8000 : now - since > 12000;
+      if (!tired || (!why && now - since < 25000)) return ''; return why && why !== 'server' ? why : listening ? 'none' : 'server';
+    },
+    wake() { for (const r of routes) r.wake(); },
+    close(last, now) { for (const r of routes) r.close(last, now); }
   };
 }
 
@@ -3020,8 +3094,8 @@ const TROUBLE = {
   none: code => `There is no room ${code} right now. Check the code, and that your friend still has it on screen.`,
   full: code => `Room ${code} already has two players.`,
   version: () => 'You and your friend have different versions of the game. Reload the page on both computers.',
-  route: () => 'The two computers could not reach each other. School and office networks often block this, so try another Wi-Fi or a phone hotspot.',
-  server: () => 'The matchmaking server did not answer. Check your internet connection and try again.',
+  route: () => 'The two computers could not reach each other. Your network may be blocking the game, so try another Wi-Fi or a phone hotspot.',
+  server: () => 'None of the game servers answered. Check your internet connection and try again.',
   left: () => 'Your rival left the room.', lost: () => 'The connection to your rival was lost.',
   code: () => 'A room code has 4 letters, like KRTV.',
   inside: () => 'Online play is not available on this page. Sign in to Claude, and ask the owner to share the game with you.',
@@ -3055,8 +3129,8 @@ const Online = {
     this.since = performance.now();
     if (this.room) { if (host) while (this.rooms().includes(this.code)) this.code = uid(4, 'BCDFGHJKLMNPQRSTVWXZ'); this.link = roomLink(this.room, this.code); }
     else if (window.claude && window.claude.use) return this.quit('inside');
-    else if (!window.RTCPeerConnection || !window.WebSocket) return this.quit('old');
-    else { const open = c => { const link = (this.link = wireLink(c, host, why => { if (this.link !== link) return; if (why === 'taken' && host) { this.code = uid(4, 'BCDFGHJKLMNPQRSTVWXZ'); open(this.code); UI.lobby(); } else this.quit(why === 'taken' ? 'server' : why); })); }; open(this.code); }
+    else if (!window.WebSocket) return this.quit('old');
+    else { const open = () => { const link = (this.link = netLink(this.code, host, () => { if (this.link !== link || this.state !== 'wait') return; link.close(); this.code = uid(4, 'BCDFGHJKLMNPQRSTVWXZ'); open(); UI.lobby(); })); }; open(); }
     UI.lobby();
   },
   /* Rooms on this page that still wait for a second player. */
@@ -3068,15 +3142,17 @@ const Online = {
   },
   leave(now) { this.shut(true, now); },
   /* Something ended the session: tell the player why. */
-  quit(why) { const code = this.code, shown = UI.screen === 'results'; this.shut(false); UI.trouble(TROUBLE[why](code), shown); },
+  quit(why) {
+    const code = this.code, shown = UI.screen === 'results', all = (this.link && this.link.routes) || [], up = all.filter(r => r.open()).length; this.shut(false);
+    UI.trouble(TROUBLE[why](code) + (all.length && (why === 'none' || why === 'route') ? ` (${up} of ${all.length} game servers reached.)` : ''), shown);
+  },
 
   /* ---- one round of talking per picture ---- */
   tick() {
     const link = this.link; if (!link) return;
     const now = performance.now();
     for (const raw of link.inbox()) { this.hear(raw, now); if (this.link !== link) return; }
-    if (this.state === 'join' && now - this.since > (this.mate ? 20000 : 9000) && this.room) return this.quit('none');
-    if (this.state === 'join' && now - this.since > 45000) return this.quit('route');
+    if (this.state === 'join') { const why = !link.stop ? (now - this.since > (this.mate ? 20000 : 9000) ? 'none' : '') : link.stop(now, this.since); if (why) return this.quit(why); }
     if (this.state === 'up') {
       if (now - this.heardAt > 12000 || !link.alive(this.mate, now)) return this.quit('lost');
       if (this.host) this.direct(now);
@@ -3156,7 +3232,7 @@ const Online = {
 };
 setInterval(() => Online.nudge(), 400);
 const TITLE = document.title;
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; document.title = TITLE; if (Online.state === 'wait' && Online.link && Online.link.wake) Online.link.wake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; document.title = TITLE; if (Online.state !== 'off' && Online.link && Online.link.wake) Online.link.wake(); });
 /* Closing or leaving the page tells the rival at once. */
 addEventListener('pagehide', () => { if (Online.state !== 'off') { Online.leave(true); UI.toMenu(); } });
 
@@ -3239,8 +3315,14 @@ const UI = {
     const O = Online, idle = O.state === 'off'; $('netStart').hidden = !idle; $('netWait').hidden = idle; $('netBack').hidden = !idle; if (idle) return this.listRooms();
     $('netMsg').textContent = ''; $('waitTop').textContent = O.host ? 'Your room code' : 'Joining room';
     const box = $('codeOut'); box.textContent = ''; for (const ch of O.code) { const k = document.createElement('kbd'); k.textContent = ch; box.append(k); }
-    $('waitText').textContent = O.host ? 'Send this code to your friend. You both pick a god as soon as they join.' : 'Looking for your friend.';
+    this.waiting();
     $('copyBtn').hidden = !O.host; $('copyBtn').textContent = this.linkable() ? 'Copy link' : 'Copy code'; $(O.host ? 'copyBtn' : 'cancelBtn').focus({ preventScroll: true });
+  },
+  /* One line on how far the connection has got. */
+  waiting() {
+    const O = Online, there = O.link && O.link.open(), slow = performance.now() - O.since > 6000;
+    const text = !there ? (slow ? 'Still trying to reach the game servers. Check your internet connection.' : O.host ? 'Opening your room.' : 'Connecting.') : O.host ? `Send ${this.linkable() ? 'the link or this code' : 'this code'} to your friend. You both pick a god as soon as they join.` : O.mate ? 'Found your friend. Connecting.' : 'Looking for your friend.';
+    if ($('waitText').textContent !== text) $('waitText').textContent = text;
   },
   linkable: () => /^https?:$/.test(location.protocol) && !window.claude,
   join(text) {
@@ -3325,7 +3407,7 @@ const UI = {
   },
 
   /* ---- drawing outside the match ---- */
-  tick() { Scene.tick(); FX.tick(); for (const f of this.screen === 'select' ? this.previews : this.poster) tickPoser(f); if (this.screen === 'online' && Online.state === 'off' && Scene.t % 30 === 0) this.listRooms(); },
+  tick() { Scene.tick(); FX.tick(); for (const f of this.screen === 'select' ? this.previews : this.poster) tickPoser(f); if (this.screen === 'online' && Scene.t % 15 === 0) { if (Online.state === 'off') this.listRooms(); else this.waiting(); } },
   drawPoster() {
     const c = ctx, w = VIEW.w, h = VIEW.h, cam = { x: Math.sin(Scene.t * 0.0016) * 46, y: -150, z: 1 };
     c.setTransform(VIEW.k, 0, 0, VIEW.k, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; Scene.drawBack(c, cam, w, h);
