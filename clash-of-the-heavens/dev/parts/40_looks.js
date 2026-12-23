@@ -640,24 +640,23 @@ function drawGod(ctx, god, P, o = {}) {
   const J0 = solve(god.body, P, o.grounded !== false, headScale(god)), q = spanOf(god, J0, P, o), tw = Math.cos(P.tw * D2R), r = P.r * D2R, xs = [], ys = [], cs = Math.cos(r), sn = Math.sin(r);
   for (const [x0, y0] of [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]]) { const x1 = x0 * cs - (y0 + 44) * sn, y1 = x0 * sn + (y0 + 44) * cs - 44, x = x1 * k * P.sx * tw, y = y1 * k * P.sy; xs.push(m.a * x + m.c * y + m.e); ys.push(m.b * x + m.d * y + m.f); }
   const pad = o.whole ? 4000 : Math.ceil(u * 5) + 2, W = ctx.canvas.width, H = ctx.canvas.height, x0 = Math.max(-pad, Math.floor(Math.min(...xs))), y0 = Math.max(-pad, Math.floor(Math.min(...ys))), w = Math.min(W + pad, Math.ceil(Math.max(...xs))) - x0, h = Math.min(H + pad, Math.ceil(Math.max(...ys))) - y0; if (w < 2 || h < 2) return null;
-  const a = sheet(o.slot === undefined ? 0 : 2 + o.slot, w, h); a.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0); FINE = u > 1.15 && VIEW.quality > 0.6; const J = paintGod(a, god, P, o); FINE = true;
+  const a = sheet(o.slot === undefined ? 0 : 2 + o.slot, w, h); a.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0); FINE = u / VIEW.k > 2.4; const J = paintGod(a, god, P, o); FINE = true;
   a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.globalCompositeOperation = 'source-atop';
-  const shade = (c, z) => { const g = c.createLinearGradient(0, (m.f - y0 - 100 * u) * z, 0, (m.f - y0) * z); g.addColorStop(0, LIGHT.top); g.addColorStop(0.42, 'rgba(40,14,60,0)'); g.addColorStop(1, LIGHT.low); c.fillStyle = g; c.fillRect(0, 0, w * z + 1, h * z + 1); };
-  /* back light: a soft sliver just inside the edge that faces away from the lamp, worked out on a small sheet together with the shading */
-  if (VIEW.quality > 0.6) {
-    const z = Math.min(1, 1.9 / u), bw = Math.ceil(w * z), bh = Math.ceil(h * z), b = sheet(1, bw, bh), src = d => b.drawImage(a.canvas, 0, 0, w, h, -LIGHT.x * d * u * z, -LIGHT.y * d * u * z, w * z, h * z);
-    src(0.4); b.globalCompositeOperation = 'destination-out'; b.globalAlpha = 0.6; src(1.7); src(3); b.globalAlpha = 1; src(4.4); b.globalCompositeOperation = 'source-in'; b.globalAlpha = LIGHT.rimA; b.fillStyle = LIGHT.rim; b.fillRect(0, 0, bw, bh); b.globalAlpha = 1; b.globalCompositeOperation = 'destination-over'; shade(b, z);
-    a.drawImage(b.canvas, 0, 0, w * z, h * z, 0, 0, w, h);
-  } else shade(a, 1);
   if (o.tint) { a.globalAlpha = o.amount; a.fillStyle = o.tint; a.fillRect(0, 0, w, h); a.globalAlpha = 1; }
-  a.globalCompositeOperation = 'source-over'; lay(a.canvas, w, h, x0, y0); if (o.slot !== undefined) KEPT[o.slot] = { c: a.canvas, w, h, x: x0 - m.e, y: y0 - m.f, S, a: m.a, god, stamp: o.stamp, J };
+  a.globalCompositeOperation = 'source-over';
+  /* one heavy line around the whole figure, so that it stands out from any background */
+  const R = clamp(u * 1.35, 1, 9), b = sheet(1, w, h); for (let i = 0; i < 8; i++) b.drawImage(a.canvas, 0, 0, w, h, Math.cos(i * TAU / 8) * R, Math.sin(i * TAU / 8) * R, w, h);
+  b.globalCompositeOperation = 'source-in'; b.fillStyle = INK; b.fillRect(0, 0, w, h); b.globalCompositeOperation = 'source-over'; b.drawImage(a.canvas, 0, 0, w, h, 0, 0, w, h); a.clearRect(0, 0, w, h); a.drawImage(b.canvas, 0, 0, w, h, 0, 0, w, h);
+  lay(a.canvas, w, h, x0, y0); if (o.slot !== undefined) KEPT[o.slot] = { c: a.canvas, w, h, x: x0 - m.e, y: y0 - m.f, S, a: m.a, god, stamp: o.stamp, J };
   return J;
 }
+/* Runs fn with the cartoon shading switched on. */
+function inked2d(fn) { const a = CEL, b = LAMP, d = OW; CEL = true; LAMP = -0.86; OW = 0.8; fn(); CEL = a; LAMP = b; OW = d; }
 function paintGod(ctx, god, P, o) {
-  const was = X; X = ctx; WRATH = o.form ? (god.evil ? '#8fe6ff' : '#ff3a2e') : ''; MOOD = o.mood || '';
+  const was = X, wasCel = CEL, wasLamp = LAMP, wasLine = OW; X = ctx; CEL = true; LAMP = -0.86; OW = 0.8; WRATH = o.form ? (god.evil ? '#8fe6ff' : '#ff3a2e') : ''; MOOD = o.mood || '';
   const L = LOOK[god.id], C = paletteOf(god.id, o.alt, o.form), B = god.body, hk = headScale(god), J = solve(B, P, o.grounded !== false, hk), m = ctx.getTransform();
   J.P = P; J.B = B; J.o = o; J.t = o.t || 0; J.sway = o.sway || 0; J.lift = o.lift || 0;
-  const tw = Math.cos(P.tw * D2R), s = god.scale; FLIP = m.a * m.d - m.b * m.c < 0 ? -1 : 1; TURN = Math.atan2(m.b, m.a * FLIP) + P.r * D2R * (tw < 0 ? -1 : 1); if (tw < 0) FLIP = -FLIP;
+  const tw = Math.cos(P.tw * D2R), s = god.scale; FLIP = m.a * m.d - m.b * m.c < 0 ? -1 : 1; TURN = P.r * D2R; FLIP = 1;
   X.save();
   X.lineJoin = 'round'; X.lineCap = 'round';
   X.scale(s * P.sx * (Math.abs(tw) < 0.16 ? 0.16 * sgn(tw) : tw), s * P.sy);
@@ -676,6 +675,6 @@ function paintGod(ctx, god, P, o) {
   if (L.mid) L.mid(J, C);
   arm(J, B, 'A', C.skin, armOpt); if (L.pauldron) { shadeOn([J.sA], 6.6 * B.bulk, 0.6); L.pauldron(J, C, 'A'); }
   X.restore();
-  X = was; WRATH = MOOD = ''; TURN = 0; FLIP = 1;
+  X = was; CEL = wasCel; LAMP = wasLamp; OW = wasLine; WRATH = MOOD = ''; TURN = 0; FLIP = 1;
   return J;
 }

@@ -140,7 +140,7 @@ function drawFighter(c, f, a) {
   c.globalCompositeOperation = 'lighter'; if (f.veil <= 0) glow(c, f.form ? (f.dark ? '#ff2a2e' : '#ffe9a8') : g.fx[1], x, cy, f.h * 0.95, (f.ult >= 100 ? 0.42 + 0.12 * Math.sin(f.clock * 0.16) : f.form ? 0.34 : 0.2) + (f.state === 'special' ? 0.24 : 0)); c.globalCompositeOperation = 'source-over';
   const locked = f.state === 'bound' && f.bindK !== SNARED && f.bindK !== SEIZED, statue = f.state === 'bound' && (f.bindK === STONE || f.bindK === STATUE), spec = f.state === 'special' ? f.spec : null;
   const opt = { t: locked ? 20 : f.clock, sway: locked ? 0 : f.sway, lift: locked ? 0 : f.lift, grounded: !!f.ground, alt: f.alt, form: f.form, empty: G.ents.some(e => e.weapon && e.owner === f && !e.dead), slot: f.idx, stamp: VIEW.quality < 0.8 && f.state !== 'attack' ? 'q' + ((G.frame + f.idx) >> 1) + f.state : [G.frame, f.clock, f.state, f.f, f.flash].join() };
-  if (spec && spec.under) { c.save(); c.translate(x, y); c.scale(f.dir, 1); X = c; X.lineJoin = X.lineCap = 'round'; spec.under(f); c.restore(); }
+  if (spec && spec.under) inked2d(() => { c.save(); c.translate(x, y); c.scale(f.dir, 1); X = c; X.lineJoin = X.lineCap = 'round'; spec.under(f); c.restore(); });
   FLATART = true; for (const q of f.ghosts) { c.save(); c.globalAlpha = 0.34 * (1 - q.f / 15); c.translate(q.x, q.y); c.scale(q.dir, 1); drawGod(c, g, Object.assign({}, q.pose, { r: q.pose.r + q.r }), Object.assign({}, opt, { grounded: false })); c.restore(); } FLATART = false;
   const P = Object.assign({}, f.pose, { r: f.pose.r + f.spinR + f.flipR(), sx: f.pose.sx * (1 + f.sq), sy: f.pose.sy * (1 - f.sq) });
   const st = f.state, hot = st === 'attack' && f.atk && f.f > f.atk.s - 3 && f.f < f.atk.s + f.atk.a + 7 && (f.atk.kb || f.atk.d || 0) > 4; opt.mood = statue ? '' : st === 'hit' || st === 'bound' || st === 'stun' ? 'pain' : st === 'special' || hot ? 'cry' : f.clock % 213 < 7 ? 'blink' : '';
@@ -285,7 +285,7 @@ function render(a) {
   const ang = G.frame * 2.4, cam = { x: G.cam.x + (Math.cos(ang) * sh) / G.cam.z, y: G.cam.y + (Math.sin(ang * 1.3) * sh) / G.cam.z, z: G.cam.z };
   Scene.drawBack(c, cam, w, h);
   c.save(); c.translate(w / 2, h / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
-  const ent = front => { for (const e of G.ents) if (e.front === front) { e.draw(c, lerp(e.px, e.x, a), lerp(e.py, e.y, a)); c.globalAlpha = 1; } };
+  const ent = front => inked2d(() => { for (const e of G.ents) if (e.front === front) { e.draw(c, lerp(e.px, e.x, a), lerp(e.py, e.y, a)); c.globalAlpha = 1; } });
   Scene.drawStage(c); drawParts(c, true); ent(false);
   const order = G.f[0].state === 'attack' || G.f[0].state === 'special' ? [G.f[1], G.f[0]] : [G.f[0], G.f[1]];
   for (const f of order) drawFighter(c, f, a);
