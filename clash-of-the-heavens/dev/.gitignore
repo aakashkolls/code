@@ -1,0 +1,7 @@
+index.html
+*.jpg
+*.png
+*.txt
+*.json
+node_modules
+run*

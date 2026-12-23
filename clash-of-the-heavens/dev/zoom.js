@@ -1,0 +1,8 @@
+// zoomed contact sheet of the fighters: node zoom.js out.jpg [file.html] [form 0|1] [ids comma] [scale] [cols]
+const { chromium } = require('playwright');
+(async () => { const [, , out = 'zoom.jpg', file = 'index.html', form = '0', ids = '', sc = '3.1', cols = '8'] = process.argv;
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); p.on('pageerror', e => console.log('ERR', e.message)); await p.goto('file://' + (file[0] === '/' ? file : __dirname + '/' + file)); await p.waitForTimeout(500);
+  const url = await p.evaluate(async ([form, ids, sc, cols]) => { const list = GODS.filter(g => !ids || ids.split(',').includes(g.id)), rows = Math.ceil(list.length / cols), cw = Math.round(1920 / cols), ch = Math.round(cw * 1.9); const cv = document.createElement('canvas'); cv.width = 1920; cv.height = rows * ch; const c = cv.getContext('2d'); c.fillStyle = '#5b7fa6'; c.fillRect(0, 0, cv.width, cv.height);
+    list.forEach((g, i) => { const f = poser(0, g, false, 0); for (let k = 0; k < 40 + i * 3; k++) { f.idle ? f.idle() : 0; if (typeof f.animate === 'function') f.animate(); } const x = (i % cols + 0.5) * cw, y = Math.floor(i / cols) * ch + ch * 0.9; c.save(); c.translate(x, y); c.scale(+sc, +sc); if (+form) f.form = 1; try { drawGod(c, g, f.pose || POSE0, { t: 40, sway: 0, lift: 0, grounded: true, alt: false, form: +form }); } catch (e) { c.fillText(e.message, -40, -40); } c.restore(); c.fillStyle = '#fff'; c.font = '20px sans-serif'; c.fillText(g.name, x - 40, y + ch * 0.07); });
+    return cv.toDataURL('image/jpeg', 0.86); }, [form, ids, sc, +cols]);
+  require('fs').writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); await b.close(); })();

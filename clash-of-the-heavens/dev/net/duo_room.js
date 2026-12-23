@@ -1,0 +1,6 @@
+// node duo_room.js [base jitter loss] : both players inside the shared page
+(async () => { const lag = process.argv.slice(2, 5).map(Number), E = await require('./emu')(process.env.SRC || __dirname + '/../index.html', ['--caps', 'room', '--knob', 'fakePeers=0', ...process.argv.slice(5)]); let bad = 1;
+  try { const mk = async () => { const { page, f } = await E.open({ win: true, size: { width: 800, height: 498 } }); return { page, errs: page.errs, ev: (fn, x) => f.evaluate(fn, x), until: (e, ms = 5000) => f.waitForFunction(e, null, { timeout: ms, polling: 30 }).then(() => true, () => false), key: async k => { await page.keyboard.down(k); await page.waitForTimeout(40); await page.keyboard.up(k); await page.waitForTimeout(30); } }; };
+    const a = await mk(), b = await mk(); await new Promise(r => setTimeout(r, 1500)); for (const q of [a, b]) await q.page.mouse.click(400, 300).catch(() => {}); for (const q of [a, b]) await q.ev(() => { if (UI.screen !== 'menu') UI.toMenu(); });
+    bad = await require('./duo')('shared page' + (lag.length ? ' +' + lag.join('/') : ''), a, b, { lag: lag.length === 3 ? lag : null, rooms: true, shot: lag.length ? null : 'r', settle: 900, short: true, play: 5000 });
+  } finally { await E.stop(); } process.exitCode = bad ? 1 : 0; })().catch(e => { console.log('ERR', e.message); process.exit(1); });
