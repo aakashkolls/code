@@ -728,6 +728,7 @@ const hud = () => {
   $('duel').hidden = !cat.met; text('duel', `You ${G.duel}, Mittens ${G.stolen}`); $('zoom').firstElementChild.style.transform = `scaleX(${zoom.on > 0 ? zoom.on / 8 : zoom.m / FULL})`; $('fever').hidden = zoom.on <= 0;
   const soon = road.list.filter(o => !o.past); $('warn').hidden = !soon.length;
   if (soon.length) { [...$('warn').firstElementChild.children].forEach((e, i) => e.className = (soon.some(o => OBST[o.type].all || o.lane === i - 1) ? 'bad' : '') + (me.lane === i - 1 ? ' me' : '')); const o = soon.find(q => OBST[q.type].all || q.lane === me.lane); text('warnt', o && OBST[o.type].all ? 'Laundry line! Slide' + (touch ? '' : ' (S)') : o ? OBST[o.type].say + (OBST[o.type].low ? ' Jump or swerve' : ' Swerve') + (touch ? '' : OBST[o.type].low ? ' (W, A, D)' : ' (A, D)') : 'Clear, stay there'); }
+  text('time', Math.floor(G.sec / 60) + ':' + String(G.sec % 60).padStart(2, '0'));
   text('clock', G.sec > 59 ? Math.floor(G.sec / 60) + ':' + String(G.sec % 60).padStart(2, '0') : String(G.sec)); $('clock').className = 'big' + (G.sec <= 10 ? ' on hot' : '');
 };
 

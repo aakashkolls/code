@@ -79,6 +79,10 @@ button:disabled{opacity:.55;cursor:default}
 #bars div{display:flex;flex-direction:column;justify-content:flex-end;height:76px}
 #bars i{display:block;background:var(--red);border-radius:6px 6px 0 0;min-height:3px}
 @media(max-width:640px){.card{left:16px;top:auto;bottom:16px;transform:none}#end .big{font-size:54px}#end .row{padding:4px 0}#end .row b{font-size:18px}}
+#time{display:none;width:max-content;margin-top:6px;background:var(--paper);border:3px solid var(--ink);border-radius:9px;padding:0 9px;font-weight:800;font-size:17px}
+@media(pointer:coarse) and (max-width:640px){#time{display:block}#fx{top:204px}}
+@media(max-width:640px),(max-height:560px){.card{max-height:calc(100% - 84px)}.card h1{font-size:36px;margin-bottom:8px}#intro .tag{display:flex;flex-direction:column;padding:14px 16px;font-size:15px;line-height:1.35}#intro .tag p{margin-bottom:10px}#intro .tag ul{margin-bottom:8px}#intro .go{order:-1;padding-bottom:16px;flex-wrap:nowrap}#intro .go .main{padding:0 10px;font-size:20px}}
+@media(max-height:560px){.card{top:auto;bottom:8px;transform:none}#intro{width:min(620px,calc(100vw - 32px))}.card h1{font-size:30px}}
 @media(prefers-reduced-motion:reduce){#toast.go,.pop{animation-timing-function:step-end}}
 </style>
 </head>
@@ -86,7 +90,7 @@ button:disabled{opacity:.55;cursor:default}
 <div id="stage" aria-label="Game view. Move to aim, click or tap to grab. Arrow keys aim and space grabs."></div>
 <div id="hud">
   <div class="tl"><span id="score" class="big">0</span>
-    <div class="combo"><span id="mult" class="big off">x1</span><span id="fuse"><i></i></span></div><div class="zl"><b>Zoomies</b><span id="zoom"><i></i></span></div><div id="duel" hidden></div><div id="fx" hidden></div></div>
+    <div class="combo"><span id="mult" class="big off">x1</span><span id="fuse"><i></i></span></div><div class="zl"><b>Zoomies</b><span id="zoom"><i></i></span></div><div id="time" aria-label="Time left"></div><div id="duel" hidden></div><div id="fx" hidden></div></div>
   <div id="warn" class="mid" hidden><div class="lanes"><i></i><i></i><i></i></div><b id="warnt"></b></div>
   <div id="king" class="mid" hidden><b id="kingt">Dingle King</b><div class="hp"><i></i></div></div>
   <div id="clock" class="big">60</div>
