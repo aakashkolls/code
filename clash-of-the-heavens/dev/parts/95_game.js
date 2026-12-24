@@ -45,7 +45,7 @@ function shedAura(f) {
 }
 
 function startMatch(cfg) {
-  G.cfg = cfg; G.on = true; G.word = null; G.t = 0; G.freeze = 0; G.shake = 0; G.slow = 1; G.phase = 'intro'; G.pt = 0; G.winner = null; G.focus = null; G.boltFlash = 0; G.sudden = false; G.cut = 0;
+  G.cfg = cfg; G.on = true; G.word = null; G.t = 0; G.freeze = 0; G.shake = 0; G.slow = 1; G.phase = 'intro'; G.pt = 0; G.winner = null; G.focus = null; G.boltFlash = 0; G.sudden = false; G.cut = 0; G.drop = 440; G.seed = cfg.seed === undefined ? Math.floor(Math.random() * 1e6) : cfg.seed;
   G.ents = []; FX.clear(); pads.forEach(p => p.reset()); Scene.use(cfg.arena || 0);
   G.f = [0, 1].map(i => new Fighter(i, godById(cfg.gods[i]), pads[i], i === 1 && cfg.gods[0] === cfg.gods[1]));
   G.f[0].foe = G.f[1]; G.f[1].foe = G.f[0];
@@ -100,6 +100,7 @@ function step() {
     for (const a of G.f) { const h = a.live(); if (!h) continue; const b = a.foe; if (!b.hittable() || a.seen.has(h.win)) continue; if (overlaps(h.box, b.hurt())) hits.push([a, b, h]); }
     for (const [a, b, h] of hits) { a.seen.add(h.win); const c = contact(h.box, b.hurt()), r = strike(a, b, h.H, c[0], c[1]); if (a.state === 'special' && a.spec.onHit && r !== 'counter') a.spec.onHit(a, b, r); }
     for (const e of G.ents.slice()) for (const f of G.f) e.tryHit(f);
+    if (G.cfg.items && --G.drop <= 0) dropGift();
   }
   G.ents = G.ents.filter(e => !e.dead);
   const outs = G.f.map(f => [f, outside(f)]).filter(o => o[1]);
@@ -259,7 +260,7 @@ function drawHud(c) {
     c.drawImage(portrait(g, f.alt, 92, 112, col), -8, -30, 92, 112);
     label(c, g.name, 94, 34, FONT.ui(28), '#ffffff', { w: 0 });
     const nw = c.measureText(g.name).width; label(c, tagOf(i), 100 + nw, 34, FONT.ui(20), col, { w: 0 });
-    for (let s = 0; s < STOCKS; s++) { const sx = 104 + s * 23, on = s < f.stocks; c.beginPath(); c.arc(sx, 49, 9.6, 0, TAU); c.fillStyle = on ? col : 'rgba(255,255,255,.13)'; c.fill(); if (on) c.drawImage(portrait(g, f.alt, 30, 36, '#ffffff'), sx - 11.5, 33.6, 23, 27.6); }
+    const many = (G.cfg.lives || STOCKS) > 3; if (many) label(c, '× ' + f.stocks, 121, 56, FONT.ui(24), '#ffffff', { w: 0 }); for (let s = 0; s < (many ? 1 : G.cfg.lives || STOCKS); s++) { const sx = 104 + s * 23, on = s < f.stocks; c.beginPath(); c.arc(sx, 49, 9.6, 0, TAU); c.fillStyle = on ? col : 'rgba(255,255,255,.13)'; c.fill(); if (on) c.drawImage(portrait(g, f.alt, 30, 36, '#ffffff'), sx - 11.5, 33.6, 23, 27.6); }
     /* four small lamps for the four specials: alone, side, up, down */
     for (let q = 0; q < 4; q++) {
       const cd = clamp(f['c' + q] / KIT[g.id][q].cd, 0, 1), px = 166 + q * 15.5, py = 42.6; c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(px, py, 13, 13); c.fillStyle = cd ? dk(g.fx[1], 0.45) : g.fx[1]; c.fillRect(px, py + 13 * cd, 13, 13 * (1 - cd));
@@ -275,6 +276,11 @@ function drawHud(c) {
     }
     c.restore();
   });
+}
+/* Quick chat: what a player just said, in a bubble over the god. */
+function drawSay(c, f, k) {
+  const s = Online.says[f.idx], t = s ? performance.now() - s.t : 1e9; if (t > 2600) return; const g = Math.min(1, t / 110, (2600 - t) / 160); c.save(); c.translate(f.rx, f.ry - f.h - 80 * k); c.scale(k * g, k * g); c.font = FONT.ui(30);
+  const w = c.measureText(s.text).width / 2 + 16; c.beginPath(); c.moveTo(-w, -46); c.lineTo(w, -46); c.lineTo(w, -4); c.lineTo(9, -4); c.lineTo(0, 9); c.lineTo(-9, -4); c.lineTo(-w, -4); c.closePath(); c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); c.fillStyle = '#fff6e6'; c.fill(); label(c, s.text, 0, -14, FONT.ui(30), INK, { align: 'center', w: 0 }); c.restore();
 }
 function announce(c) {
   const w = VIEW.w, big = (t, p, size, col, y = 300) => { const s = p < 0.16 ? lerp(2.3, 1, easeOut(p / 0.16)) : 1 + (p - 0.16) * 0.05, a = p > 0.8 ? (1 - p) / 0.2 : Math.min(1, p / 0.08); c.save(); c.globalAlpha = clamp(a, 0, 1); c.translate(w / 2, y); c.scale(s, s); const k = Math.min(1, (w - 60) / (size * t.length * 0.74)); c.scale(k, k); label(c, t, 0, size * 0.34, FONT.big(size), col, { align: 'center', w: 20 }); c.restore(); };
@@ -305,6 +311,7 @@ function render(a) {
   for (const f of order) drawFighter(c, f, a);
   ent(true); drawSwipes(c); drawParts(c, false);
   if (UI.screen !== 'results') for (const f of G.f) if (f.state !== 'dead' && f.state !== 'halo' && (f.veil <= 0 || !f.foe)) { const y = f.ry - f.h - 30 - (f.god.tall ? 14 : 0) + Math.sin(f.clock * 0.08) * 1.5, s = 1 / cam.z; c.save(); c.translate(f.rx, y); c.scale(s, s); label(c, tagOf(f.idx), 0, -8, FONT.ui(22), PLAYER_COL[f.idx], { align: 'center', w: 5 }); c.beginPath(); c.moveTo(-7, -4); c.lineTo(7, -4); c.lineTo(0, 5); c.closePath(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke(); c.fillStyle = PLAYER_COL[f.idx]; c.fill(); c.restore(); }
+  if (Online.on && UI.screen !== 'results') for (const f of G.f) if (f.state !== 'dead') drawSay(c, f, 1 / cam.z);
   for (const q of FX.words) { const s = (q.f < 6 ? 0.5 + q.f / 12 : 1) / cam.z; c.save(); c.globalAlpha = q.f > 34 ? (46 - q.f) / 12 : 1; c.translate(q.x, q.y - 26); c.scale(s, s); label(c, q.text, 0, 0, FONT.ui(34), q.col, { align: 'center', w: 7 }); c.restore(); }
   c.restore();
   Scene.drawFront(c, cam, w, h);

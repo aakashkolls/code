@@ -2,7 +2,9 @@
    9. FIGHTERS: movement, states, damage and knockback
    ========================================================================== */
 const PLAYER_COL = ['#ff4d4d', '#38a4ff'];
-const STOCKS = 3;
+const STOCKS = 3, MOST = 5;
+/* Chance that decides something in the match. Unlike rnd, which also feeds the sparks, it is the same on both computers of an online match. */
+const luck = (a, b, salt = 0) => a + seeded(Math.imul(G.seed + salt * 977, 2654435) + G.t)() * (b - a);
 /* Everything about the running match. */
 const G = { on: false, f: [], ents: [], cpu: [], t: 0, frame: 0, freeze: 0, shake: 0, slow: 1, phase: 'off', pt: 0, cam: { x: 0, y: -130, z: 1 }, focus: null, cut: 0, cutI: 0 };
 let atkSerial = 1;
@@ -54,7 +56,7 @@ const POSES = {
 class Fighter {
   constructor(idx, god, pad, alt) {
     this.idx = idx; this.god = god; this.pad = pad; this.alt = alt; this.cpu = false;
-    this.hw = god.hw; this.h = god.h; this.stocks = STOCKS;
+    this.hw = god.hw; this.h = god.h; this.stocks = (G.cfg && G.cfg.lives) || STOCKS;
     this.stats = { dealt: 0, kos: 0, best: 0, falls: 0 };
     this.crouching = this.climbHit = this.dizzy = false; this.rollDir = 1; this.haloX = this.winNow = this.hitN = 0;
     this.ult = 0; this.ultT = 0; this.form = 0; this.formCd = 0;
@@ -69,7 +71,7 @@ class Fighter {
     this.inv = 0; this.c0 = this.c1 = this.c2 = this.c3 = 0; this.slot = 0; this.shield = 100; this.shStun = 0; this.stun = 0; this.tumble = false; this.bounced = false; this.shock = 0;
     this.dropS = null; this.dropT = 0; this.downT = 0; this.coyote = 0; this.ledge = 0; this.ledgeCd = 0; this.ledgeN = 0; this.dodged = false; this.lifted = false; this.rose = false;
     this.armor = false; this.wall = false; this.noGrav = false; this.gravK = 1; this.edgeHold = false; this.sp = {}; this.spLen = 0; this.fizz = 0; this.lag = 0;
-    this.poison = 0; this.slowed = 0; this.rage = 0; this.iron = 0; this.veil = 0; this.bind = 0; this.bindK = 0; this.grip = 0; this.pum = 0; this.toss = 0;
+    this.poison = 0; this.slowed = 0; this.swift = 0; this.rage = 0; this.iron = 0; this.veil = 0; this.bind = 0; this.bindK = 0; this.grip = 0; this.pum = 0; this.toss = 0;
     this.ax = 0; this.ay = 0; this.ad = 0; this.at = 0;
     this.lastHit = null; this.chain = 0; this.chainT = 0; this.flash = 0; this.flashCol = '#ffffff'; this.hudKick = 0;
     this.sq = 0; this.spinR = 0; this.flip = 0; this.sway = 0; this.sv = 0; this.lift = 0; this.lv = 0; this.runPh = 0; this.key = ''; this.from = this.pose; this.bf = 0; this.ghosts = []; this.jit = 0; this.shPulse = 0;
@@ -82,7 +84,7 @@ class Fighter {
   get dark() { return !this.god.evil === !!this.form; }
   pow() { return (this.dark ? 1.1 : 1) * (this.rage > 0 ? 1.25 : 1); }
   frail() { return this.dark ? 1.08 : 1; }
-  pace() { return (this.slowed > 0 ? 0.6 : 1) * (this.rage > 0 ? 1.14 : 1) * (this.dark ? 1.03 : 1); }
+  pace() { return (this.slowed > 0 ? 0.6 : 1) * (this.swift > 0 ? 1.32 : 1) * (this.rage > 0 ? 1.14 : 1) * (this.dark ? 1.03 : 1); }
   gain(n) {
     if (this.ult >= 100 || this.ultT > 0 || G.phase !== 'fight') return; this.ult = Math.min(100, this.ult + n);
     if (this.ult >= 100) { Sound.play('ready', this.pan); FX.word(this.x, this.y - this.h - 26, 'Ultimate ready', this.god.fx[1]); FX.ring(this.x, this.cy, this.god.fx[1], 16, 8, 20, 8); FX.sparks(this.x, this.cy, 18, this.god.fx, 11); }
@@ -110,6 +112,7 @@ class Fighter {
     if (this.hudKick > 0) this.hudKick--;
     if (this.shock > 0) { this.shock--; if (this.shock % 4 === 0) FX.arcs(this.x + rnd(-12, 12), this.cy + rnd(-24, 24), 1, 34, ['#ffffff', '#6fd6ff'], 6); }
     if (this.poison > 0) { this.poison--; if (this.poison % 24 === 0) { this.dmg = Math.min(999, this.dmg + 1); this.hudKick = 6; for (let i = 0; i < 3; i++) FX.add({ kind: 'drop', x: this.x + rnd(-16, 16), y: this.cy + rnd(-30, 20), vy: rnd(-2, -0.6), life: 26, size: rnd(2, 4.4), col: pick(['#94e64a', '#2f7a3a', '#c8ff8a']) }); } }
+    if (this.swift > 0) { this.swift--; if (this.swift % 6 === 0) FX.add({ kind: 'leaf', x: this.x - this.dir * 14, y: this.y - rnd(2, 16), vx: -this.dir * rnd(0.6, 1.8), vy: rnd(-0.8, 0.3), life: 26, size: rnd(4, 7), rot: rnd(TAU), vr: 0.1, col: '#ffffff' }); }
     if (this.slowed > 0) { this.slowed--; if (this.slowed % 9 === 0) FX.add({ kind: 'glow', x: this.x + rnd(-20, 20), y: this.y - rnd(0, this.h), vy: 0.6, life: 26, size: rnd(4, 8), col: '#ffd98a' }); }
     if (this.rage > 0) { this.rage--; if (this.rage % 3 === 0) FX.ember(this.x, this.cy, ['#ff3a2e', '#ffb35a'], { w: 26, h: 40, size: 1.3, vy: -1.4 }); }
     if (this.iron > 0) { this.iron--; if (this.iron % 10 === 0) FX.sparks(this.x + rnd(-20, 20), this.cy + rnd(-34, 34), 1, ['#ffd9a0', '#ff7a2e'], 4); }

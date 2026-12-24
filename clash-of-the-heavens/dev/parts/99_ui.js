@@ -56,9 +56,9 @@ function fillPowers(box, god, title) {
 }
 
 const UI = {
-  screen: 'title', arena: 0, thumbs: [], mode: 'cpu', level: 'medium', cursor: [0, GODS.findIndex(g => g.side === EAST)], locked: [false, false], previews: [], blank: [], entered: 0, covered: false, shown: 0,
+  screen: 'title', arena: 0, lives: STOCKS, items: true, thumbs: [], mode: 'cpu', level: 'medium', cursor: [0, GODS.findIndex(g => g.side === EAST)], locked: [false, false], previews: [], blank: [], entered: 0, covered: false, shown: 0,
   init() {
-    this.arena = whole(store.get('arena', 0), 0, ARENAS.length) ? store.get('arena', 0) : 0; this.level = LEVELS[store.get('level', 'medium')] ? store.get('level', 'medium') : 'medium';
+    this.arena = whole(store.get('arena', 0), 0, ARENAS.length) ? store.get('arena', 0) : 0; this.lives = whole(store.get('lives', STOCKS), 1, MOST) ? store.get('lives', STOCKS) : STOCKS; this.items = store.get('items', true) !== false; this.level = LEVELS[store.get('level', 'medium')] ? store.get('level', 'medium') : 'medium';
     const saved = store.get('picks', []), was = Array.isArray(saved) ? saved.map(id => GODS.findIndex(g => g.id === id)) : []; if (was.length === 2 && was.every(n => n >= 0)) this.cursor = was; this.shown = this.cursor[0];
     /* two blocks of portraits: side by side on a wide screen, one above the other on a tall one */
     const many = Math.max(...[WEST, EAST].map(s => GODS.filter(g => g.side === s).length)), rows = many > 21 ? 4 : many > 8 ? 3 : 2, wide = Math.ceil(many / rows), nth = {}; document.querySelector('.cards').style.setProperty('--n', wide);
@@ -78,7 +78,8 @@ const UI = {
     all('[data-level]').forEach(b => b.addEventListener('click', () => { Sound.unlock(); this.level = b.dataset.level; store.set('level', this.level); Sound.play('ui'); this.sync(); b.blur(); }));
     all('[data-sound]').forEach(b => b.addEventListener('click', () => { Sound.unlock(); Sound.toggle(b.dataset.sound); Sound.play('ui'); this.sync(); }));
     all('[data-full]').forEach(b => { if (!document.fullscreenEnabled) b.hidden = true; b.addEventListener('click', () => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }); });
-    on('backBtn', () => (this.mode === 'online' ? this.toMenu() : this.back())); on('randomBtn', () => this.random()); on('fight', () => this.begin()); on('arenaBtn', () => { this.nextArena(); $('arenaBtn').blur(); });
+    on('backBtn', () => (this.mode === 'online' ? this.toMenu() : this.back())); on('randomBtn', () => this.random()); on('fight', () => this.begin()); on('arenaBtn', () => { this.nextArena(); $('arenaBtn').blur(); }); on('livesBtn', () => { this.nextRule('lives'); $('livesBtn').blur(); }); on('itemsBtn', () => { this.nextRule('items'); $('itemsBtn').blur(); });
+    on('chatBtn', () => this.chatter($('chatList').hidden)); CHAT.forEach((t, k) => { const b = document.createElement('button'), n = document.createElement('kbd'); n.textContent = k + 1; b.append(n, t); b.tabIndex = -1; b.addEventListener('click', () => { Online.say(k); this.chatter(false); b.blur(); }); $('chatList').append(b); });
     on('again', () => (Online.on ? this.wish('again') : this.begin())); on('regods', () => (Online.on ? this.wish('gods') : Online.state !== 'off' ? this.reopened('') : this.toSelect(this.mode))); on('home', () => this.toMenu());
     on('resume', () => this.pause(false)); on('restart', () => this.begin(true)); on('pGods', () => { if (!Online.on) return this.toSelect(this.mode); Sound.play('back'); this.wish('gods'); this.pause(false); }); on('pHome', () => this.toMenu()); on('pauseBtn', () => this.pause(true));
     if (document.body.classList.contains('touch')) { $('press').textContent = 'Tap to start'; $('fightKey').textContent = 'Tap here'; }
@@ -110,7 +111,7 @@ const UI = {
     this.previews = [0, 1].map(i => poser(i, GODS[this.cursor[i]], false, i ? 2000 : -2000)); this.show('select'); this.refresh();
   },
   back() { if (this.mode === 'online') { if (this.locked[Online.me]) this.unlock(Online.me); else { $('backBtn').focus({ preventScroll: true }); this.toast('Press Enter to leave the room.'); } } else if (this.locked[1]) this.unlock(1); else if (this.locked[0]) this.unlock(0); else this.toMenu(); },
-  begin(same) { const arena = same && G.cfg ? G.cfg.arena : this.pickArena(); Sound.play('go'); store.set('picks', this.cursor.map(i => GODS[i].id)); this.show('game'); startMatch({ gods: this.cursor.map(i => GODS[i].id), cpu: [null, this.mode === 'cpu' ? this.level : null], practice: this.mode === 'cpu' && this.level === 'practice', arena }); },
+  begin(same) { const { arena, lives, items } = same && G.cfg ? G.cfg : { arena: this.pickArena(), lives: this.lives, items: this.items }; Sound.play('go'); store.set('picks', this.cursor.map(i => GODS[i].id)); this.show('game'); startMatch({ gods: this.cursor.map(i => GODS[i].id), cpu: [null, this.mode === 'cpu' ? this.level : null], practice: this.mode === 'cpu' && this.level === 'practice', arena, lives, items }); },
   /* Online the fight cannot stop, so the same sheet only covers it. */
   pause(yes) {
     if (this.screen !== 'game' || (yes && G.phase === 'over')) return; const net = Online.on; paused = yes && !net; this.covered = yes && net;
@@ -123,7 +124,7 @@ const UI = {
     const [a, b] = G.f, w = G.winner, net = Online.on; $('winner').textContent = $('winner').dataset.t = net ? (w.idx === Online.me ? 'You win' : 'Rival wins') : `${w.god.name} wins`; const t = $('score'); t.textContent = '';
     const add = (tag, cells) => { const r = t.insertRow(); for (const v of cells) { const c = document.createElement(tag); c.textContent = v; r.append(c); } return r; };
     const top = add('th', ['', a.god.name, b.god.name]); [a, b].forEach((f, i) => { const s = document.createElement('small'); s.textContent = net ? tagOf(i) : f.cpu ? 'CPU' : 'Player ' + (i + 1); top.children[i + 1].append(s); });
-    add('td', ['Knock-outs', a.stats.kos, b.stats.kos]); add('td', ['Damage dealt', Math.round(a.stats.dealt) + '%', Math.round(b.stats.dealt) + '%']); add('td', ['Longest combo', a.stats.best, b.stats.best]); add('td', ['Stocks left', a.stocks, b.stocks]);
+    add('td', ['Knock-outs', a.stats.kos, b.stats.kos]); add('td', ['Damage dealt', Math.round(a.stats.dealt) + '%', Math.round(b.stats.dealt) + '%']); add('td', ['Longest combo', a.stats.best, b.stats.best]); add('td', ['Lives left', a.stocks, b.stocks]);
     $('again').hidden = $('regods').hidden = $('again').disabled = false; $('again').textContent = 'Rematch'; $('regods').textContent = 'Change gods'; $('home').textContent = net ? 'Leave room' : 'Main menu'; $('resNote').textContent = ''; $('tally').hidden = !net;
     if (net) { Online.score[w.idx === Online.me ? 0 : 1]++; Online.save(); $('tally').textContent = `You ${Online.score[0]} : ${Online.score[1]} Rival`; }
     this.show('results'); Sound.play(net && w.idx !== Online.me ? 'game' : 'win');
@@ -194,9 +195,11 @@ const UI = {
       const g = GODS[this.cursor[i]], q = k => el.querySelector(k), mine = !net || i === me, b = document.createElement('b'); el.classList.toggle('later', cpu && i === 1 && !this.locked[0]);
       q('.who').textContent = (net ? (mine ? 'You' : 'Rival') : i && cpu ? 'CPU' : 'Player ' + (i + 1)) + (this.locked[i] ? (net && mine ? ' are ready' : ' is ready') : ''); q('h3').textContent = g.name; const role = document.createElement('i'); role.textContent = g.role; b.textContent = g.evil ? 'Evil' : 'Good'; b.className = g.evil ? 'bad' : ''; q('.role').replaceChildren(role, b);
       const keys = q('.keys'), say = list => { keys.textContent = ''; for (const v of list) { if (v.length > 1 && v !== '; ') { keys.append(v); continue; } const k = document.createElement('kbd'); k.textContent = v.trim(); keys.append(k); } };
-      if (touch) say([]); else if (!mine) say([this.locked[i] ? '' : 'Still choosing']); else if (this.locked[i]) say(net ? ['H', ' to change'] : go ? [] : [i && !cpu ? ';' : 'H', ' to change']); else if (cpu && i && !this.locked[0]) say([]); else say(i && !cpu && !net ? ['←', '→', ' look, ', 'K', ' pick'] : ['A', 'D', ' look, ', 'F', ' pick']);
+      if (this.screen === 'select') this.fitName(q('h3')); if (touch) say([]); else if (!mine) say([this.locked[i] ? '' : 'Still choosing']); else if (this.locked[i]) say(net ? ['H', ' to change'] : go ? [] : [i && !cpu ? ';' : 'H', ' to change']); else if (cpu && i && !this.locked[0]) say([]); else say(i && !cpu && !net ? ['←', '→', ' look, ', 'K', ' pick'] : ['A', 'D', ' look, ', 'F', ' pick']);
     });
   },
+  /* Long names shrink until they fit on their half of the panel. */
+  fitName(h) { h.style.fontSize = ''; const box = h.parentElement, s = getComputedStyle(box), room = box.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), at = h.getBoundingClientRect(), tile = $('arenaBtn').getBoundingClientRect(), free = at.top < tile.bottom - 3 ? Math.min(room, (at.left < tile.left ? tile.left - at.left : at.right - tile.right) - 8) : room, w = h.scrollWidth; if (w > free && free > 0) h.style.fontSize = `${(parseFloat(getComputedStyle(h).fontSize) * free) / w}px`; },
   setCursor(i, n, quiet) {
     if (this.cursor[i] === n && !quiet) return; this.cursor[i] = n; const f = (this.previews[i] = poser(i, GODS[n], this.altFor(i), i ? 2000 : -2000)); f.startAttack(f.god.combo[0], 0); if (this.previews[1 - i]) this.previews[1 - i].alt = this.altFor(1 - i);
     if (!quiet) Sound.play('ui'); this.refresh();
@@ -204,7 +207,17 @@ const UI = {
   /* 0 on the arena tile means a surprise, but never the same place twice in a row. Online the host decides. */
   pickArena() { if (this.arena) return this.arena - 1; const last = G.cfg ? G.cfg.arena : -1; let n; do n = Math.floor(Math.random() * ARENAS.length); while (n === last); return n; },
   nextArena() { if ($('arenaBtn').disabled) return; this.arena = (this.arena + 1) % (ARENAS.length + 1); store.set('arena', this.arena); Sound.play('ui'); this.tile(); },
+  /* How many lives, and whether gifts fall from the sky. Online the host decides this too. */
+  rules() { return [this.lives, this.items ? 1 : 0]; },
+  nextRule(k) { if ($('livesBtn').disabled) return; if (k === 'lives') store.set('lives', (this.lives = (this.lives % MOST) + 1)); else store.set('items', (this.items = !this.items)); Sound.play('ui'); this.tile(); },
+  chatter(open) { $('chatList').hidden = !open; $('chatBtn').setAttribute('aria-expanded', String(open)); if (document.activeElement === $('chatBtn')) $('chatBtn').blur(); },
+  chatShown() { const on = Online.on && ['select', 'game', 'results'].includes(this.screen) && !this.covered, box = $('chat'); if (box.hidden === on) { box.hidden = !on; this.chatter(false); } if (on) box.classList.toggle('low', this.screen === 'select'); },
+  ruleTile() {
+    const guest = this.mode === 'online' && !Online.host, [n, on] = guest ? (Online.them ? Online.them.ru : [STOCKS, 1]) : this.rules(), key = [n, on, guest].join(), a = $('livesBtn'), b = $('itemsBtn'); if (a.dataset.key === key) return; a.dataset.key = key;
+    a.disabled = b.disabled = guest; a.lastElementChild.textContent = n === 1 ? '1 life' : n + ' lives'; b.lastElementChild.textContent = on ? 'Items' : 'No items'; b.classList.toggle('off', !on); b.setAttribute('aria-pressed', String(!!on));
+  },
   tile() {
+    this.ruleTile();
     const b = $('arenaBtn'), guest = this.mode === 'online' && !Online.host, n = guest ? (Online.them ? Online.them.d : 0) : this.arena, name = n ? ARENAS[n - 1].name : 'Any arena', key = n + '/' + guest; if (b.dataset.key === key) return;
     b.dataset.key = key; b.disabled = guest; b.lastElementChild.textContent = name; b.setAttribute('aria-label', 'Arena: ' + name); b.firstElementChild.getContext('2d').drawImage(this.thumb(n), 0, 0);
   },
@@ -225,7 +238,7 @@ const UI = {
     const line = this.seat.map((s, n) => [s[k], n, s[o]]).filter(s => s[2] === at[o]).sort((p, q) => p[0] - q[0]), n = line.findIndex(s => s[1] === this.cursor[i]); this.setCursor(i, line[(n + d + line.length) % line.length][1]);
   },
   selectKey(code, repeat) {
-    if (code === 'Escape') return this.back(); if (code === 'KeyE') { if (!repeat) this.nextArena(); return; }
+    if (code === 'Escape') return this.back(); if (code === 'KeyE') { if (!repeat) this.nextArena(); return; } if (code === 'KeyR' || code === 'KeyT') { if (!repeat) this.nextRule(code === 'KeyR' ? 'lives' : 'items'); return; }
     const m = KEYMAP[code], go = this.mode !== 'online' && this.locked[0] && this.locked[1];
     if (go && !repeat && (code === 'Enter' || code === 'Space' || (m && m[1] === 'atk'))) return this.begin();
     if (code === 'Enter' || code === 'Space') { const b = document.activeElement; if (b && b.tagName === 'BUTTON' && b.offsetParent) return b.click(); const i = this.active(); if (i >= 0 && !repeat) this.lock(i); return; }
@@ -305,9 +318,9 @@ function resize() {
   const want = Math.min(2, window.devicePixelRatio || 1) * VIEW.quality, cap = Math.sqrt(3.4e6 / (cw * ch)), d = Math.max(0.5, Math.min(want, cap));
   canvas.width = Math.round(cw * d); canvas.height = Math.round(ch * d); canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
   canvas.style.left = (W - cw) / 2 + 'px'; canvas.style.top = (H > W && (UI.screen === 'results' || document.body.classList.contains('touch')) ? 0 : (H - ch) / 2) + 'px';
-  VIEW.w = VIEW.h * asp; VIEW.k = canvas.height / VIEW.h; UI.dirty = true;
+  VIEW.w = VIEW.h * asp; VIEW.k = canvas.height / VIEW.h; UI.dirty = true; if (UI.screen === 'select' && UI.previews.length) UI.refresh();
   Scene.D = clamp(VIEW.k * 1.6, 1.4, document.body.classList.contains('touch') ? 2 : 3); if (game && Scene.at >= 0) Scene.use(Scene.at);
-  UI.paint();
+  UI.chatShown(); UI.paint();
 }
 
 /* ---- keyboard ---- */
@@ -323,6 +336,7 @@ addEventListener('keydown', e => {
   if (/^Arrow|^Space$/.test(code)) e.preventDefault();
   if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Shift' || e.key === 'Tab') return;
   Sound.unlock();
+  if (Online.on && /^Digit[1-6]$/.test(code) && !e.repeat) Online.say(+code[5] - 1);
   if (KEYMAP[code] || code === 'Enter' || code === 'Space' || code === 'Escape' || UI.screen === 'title') e.preventDefault();
   if (KEYMAP[code]) Joy.used[UI.mode === 'local' ? KEYMAP[code][0] : Online.on ? Online.me : 0] = false; keyDown(code, e.repeat);
 });

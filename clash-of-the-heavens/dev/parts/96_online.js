@@ -4,10 +4,10 @@
    once; the rival is guessed to keep holding theirs. When the real buttons arrive and the guess was
    wrong, the match jumps back to that frame and replays up to now before the next picture is drawn.
    ========================================================================== */
-const PROTOCOL = 6;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
+const PROTOCOL = 7;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
 const AHEAD = 15;     /* frames a computer may run on guesses before it has to wait */
 const RING = AHEAD + 2;
-const STATE = ['t', 'frame', 'freeze', 'shake', 'slow', 'phase', 'pt', 'winner', 'boltFlash', 'sudden', 'cut', 'cutI'];
+const STATE = ['t', 'frame', 'freeze', 'shake', 'slow', 'phase', 'pt', 'winner', 'boltFlash', 'sudden', 'cut', 'cutI', 'drop'];
 const EFFECTS = ['parts', 'swipes', 'beams', 'words'];
 const dup = o => (o ? { ...o } : o);
 
@@ -43,8 +43,8 @@ function loadMatch(s) {
 const F64 = new Float64Array(1), U32 = new Uint32Array(F64.buffer);
 function fingerprint() {
   let h = 2166136261; const add = v => { F64[0] = v; h = Math.imul(h ^ U32[0], 16777619); h = Math.imul(h ^ U32[1], 16777619); };
-  add(G.t); add(G.freeze); add(G.pt); add(G.ents.length);
-  for (const f of G.f) { for (const v of [f.x, f.y, f.vx, f.vy, f.kx, f.ky, f.dmg, f.stocks, f.f, f.dir, f.shield, f.c0, f.c1, f.c2, f.c3, f.ult, f.form, f.slot, f.charge, f.poison, f.slowed, f.rage, f.iron, f.veil, f.bind, f.grip, f.at, f.inv, f.stun, f.jumps, f.state.length, f.state.charCodeAt(0)]) add(v); }
+  add(G.t); add(G.drop); add(G.freeze); add(G.pt); add(G.ents.length);
+  for (const f of G.f) { for (const v of [f.x, f.y, f.vx, f.vy, f.kx, f.ky, f.dmg, f.stocks, f.f, f.dir, f.shield, f.c0, f.c1, f.c2, f.c3, f.ult, f.form, f.slot, f.charge, f.poison, f.slowed, f.swift, f.rage, f.iron, f.veil, f.bind, f.grip, f.at, f.inv, f.stun, f.jumps, f.state.length, f.state.charCodeAt(0)]) add(v); }
   for (const e of G.ents) { add(e.x); add(e.y); add(e.f); }
   return h >>> 0;
 }
@@ -99,6 +99,7 @@ const CODE = /^[BCDFGHJ-NP-TV-XZ]{4}$/, ID = /^[a-z0-9]{10}$/;   /* no vowels, s
 const uid = (n = 10, set = 'abcdefghijklmnopqrstuvwxyz0123456789') => Array.from({ length: n }, () => set[Math.floor(Math.random() * set.length)]).join('');
 const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const couple = (a, lo, hi) => Array.isArray(a) && a.length === 2 && a.every(v => typeof v === 'number' && v >= lo && v <= hi);
+const CHAT = ['Good luck!', 'Nice one!', 'Whoops!', 'Good game!', 'One more?', 'Haha!'];
 const packKeys = list => list.map(v => (v < 16 ? '0' : '') + v.toString(16)).join('');
 const unpackKeys = s => (s.match(/../g) || []).map(h => parseInt(h, 16));
 /* Nothing that arrives from another computer is used before it has passed these checks. */
@@ -108,7 +109,9 @@ function readMessage(m) {
   const time = v => typeof v === 'number' && v >= 0 && v < 1e13;
   if (typeof m.id !== 'string' || !ID.test(m.id) || typeof m.to !== 'string' || (m.to && !ID.test(m.to)) || typeof m.u !== 'string' || !ID.test(m.u) || !couple(m.t, 0, 999) || !m.t.every(Number.isInteger) || !whole(m.d, 0, ARENAS.length)) return null;
   if (!whole(m.n, 0, 1e6) || !whole(m.c, 0, GODS.length - 1) || !time(m.p) || !time(m.e) || !time(m.h) || !['', 'again', 'gods'].includes(m.w)) return null;
-  if (m.r === 'h' && m.n > 0 && m.s !== 'select' && !(m.s === 'play' && couple(m.g, 0, GODS.length - 1) && m.g.every(Number.isInteger) && whole(m.o, 0, ARENAS.length - 1) && (m.y === undefined || (Array.isArray(m.y) && couple(m.y[0], 1, STOCKS) && couple(m.y[1], 0, 999) && couple(m.y[2], 0, 100))))) return null;
+  if (m.r === 'h' && m.n > 0 && m.s !== 'select' && !(m.s === 'play' && couple(m.g, 0, GODS.length - 1) && m.g.every(Number.isInteger) && whole(m.o, 0, ARENAS.length - 1) && (m.y === undefined || (Array.isArray(m.y) && couple(m.y[0], 1, MOST) && m.y[0].every(Number.isInteger) && couple(m.y[1], 0, 999) && couple(m.y[2], 0, 100))))) return null;
+  if (m.r === 'h' && !(couple(m.ru, 0, MOST) && whole(m.ru[0], 1, MOST) && whole(m.ru[1], 0, 1))) return null;
+  if (m.ch !== undefined && !(Array.isArray(m.ch) && m.ch.length === 2 && whole(m.ch[0], 1, 1e6) && whole(m.ch[1], 0, CHAT.length - 1))) return null;
   if (m.f !== undefined && !(whole(m.f, 0, 1e7) && whole(m.q, -1, 1e7) && whole(m.i, 0, 1e7) && typeof m.b === 'string' && m.b.length < 1000 && /^([0-7][0-9a-f])*$/.test(m.b) && (m.a === null || (typeof m.a === 'number' && Math.abs(m.a) < 1e4)) && (m.z === null || couple(m.z, 0, 4294967295)))) return null;
   return m;
 }
@@ -279,7 +282,7 @@ const Online = {
   /* who: this browser tab, kept through a reload. rival: the same for the other player. score: rounds won in this room, mine first.
      back: why a room is being opened a second time. openAt: how long a returning player looks for the room before opening it. */
   who: '', rival: '', score: [0, 0], back: '', openAt: 0, overAt: 0,
-  stage: { n: 0, kind: '' }, them: null, wish: '', hold: 0, ping: 0, ahead: null, rate: 1, acked: -1, echo: 0, echoAt: 0, heardAt: 0, since: 0, sentAt: 0, stuckAt: 0, bad: false, ducked: false,
+  stage: { n: 0, kind: '' }, them: null, said: [0, 0], heard: null, says: [null, null], wish: '', hold: 0, ping: 0, ahead: null, rate: 1, acked: -1, echo: 0, echoAt: 0, heardAt: 0, since: 0, sentAt: 0, stuckAt: 0, bad: false, ducked: false,
 
   /* ---- buttons: either set of keys, or the touch controls, steers your own god ---- */
   held: 0, tapped: 0, let: 0, last: 0,
@@ -301,7 +304,7 @@ const Online = {
     const id = (this.id = uid()); this.state = host ? 'wait' : 'join'; this.host = host; this.me = host ? 0 : 1; this.code = code || uid(4, 'BCDFGHJKLMNPQRSTVWXZ');
     this.back = o.back || ''; if (!this.who) this.who = this.tab(); this.openAt = o.open ? (this.who < this.rival ? 3000 : 6000) + Math.random() * 1500 : 0; if (!this.back) { this.rival = ''; this.score = [0, 0]; } if (host) this.save();
     const last = GODS.findIndex(g => g.id === store.get('mine', '')); if (last >= 0) UI.cursor[this.me] = last;
-    this.mate = ''; this.them = null; this.stage = { n: 0, kind: '' }; this.wish = ''; this.ping = 0; this.ahead = null; this.echo = this.echoAt = 0; this.sentAt = 0; this.bad = false; this.since = performance.now(); this.letGo(); UI.lobby();
+    this.mate = ''; this.them = null; this.said = [0, 0]; this.heard = null; this.says = [null, null]; this.stage = { n: 0, kind: '' }; this.wish = ''; this.ping = 0; this.ahead = null; this.echo = this.echoAt = 0; this.sentAt = 0; this.bad = false; this.since = performance.now(); this.letGo(); UI.lobby();
     await this.scout(); if (this.id !== id || this.state === 'off') return;
     this.since = performance.now();
     if (this.room) { if (host && !this.back) while (this.rooms().includes(this.code)) this.code = uid(4, 'BCDFGHJKLMNPQRSTVWXZ'); this.link = roomLink(this.room, this.code); }
@@ -351,6 +354,7 @@ const Online = {
   },
   compose(now) {
     const s = this.stage, m = { v: PROTOCOL, k: this.code, r: this.host ? 'h' : 'g', id: this.id, to: this.mate, u: this.who, t: this.score, n: s.n, c: UI.cursor[this.me], l: UI.locked[this.me] ? 1 : 0, w: this.wish, d: UI.arena, p: Math.round(now * 10) / 10, e: this.echo, h: this.echo ? Math.round((now - this.echoAt) * 10) / 10 : 0 };
+    if (this.host) m.ru = s.kind === 'play' ? s.rules : UI.rules(); if (this.said[0]) m.ch = this.said;
     if (this.host && s.n) { m.s = s.kind; if (s.kind === 'play') { m.g = s.gods; m.o = s.arena; } if (s.carry) m.y = s.carry; }
     if (s.kind === 'play') { const i = this.acked + 1; Object.assign(m, { f: Roll.n, q: Roll.got, i, b: packKeys(Roll.mine.slice(i, i + 480)), a: this.ahead === null ? null : Math.round(this.ahead * 100) / 100, z: Roll.proof() }); if (this.bad) m.j = 1; }
     return m;
@@ -375,7 +379,8 @@ const Online = {
     if (m.p <= this.echo) return;   /* a late packet: newer news is already here */
     this.heardAt = now; this.echo = m.p; this.echoAt = now; this.them = m;
     if (m.e) { const trip = now - m.e - m.h; if (trip >= 0 && trip < 5000) this.ping = this.ping ? lerp(this.ping, trip, 0.1) : trip; }
-    if (!this.host && m.n > this.stage.n) this.enter({ n: m.n, kind: m.s, gods: m.g, arena: m.o, carry: m.y });
+    if (!this.host && m.n > this.stage.n) this.enter({ n: m.n, kind: m.s, gods: m.g, arena: m.o, carry: m.y, rules: m.ru });
+    const c = m.ch ? m.ch[0] : 0; if (this.heard !== null && c && c !== this.heard) this.show(1 - this.me, m.ch[1]); this.heard = c;
     if (m.n !== this.stage.n) return;
     if (this.stage.kind === 'select') UI.mirror(1 - this.me, m.c, !!m.l);
     else if (m.f !== undefined) this.follow(m);
@@ -397,9 +402,9 @@ const Online = {
     if (s.kind === 'select') {
       if (!UI.locked[0] || !t.l) this.hold = 0;
       else if (!this.hold) this.hold = now;
-      else if (now - this.hold > 800) this.enter({ n: s.n + 1, kind: 'play', gods: [UI.cursor[0], t.c], arena: UI.pickArena() });
-    } else if (this.live) { if (this.wish === 'gods' || t.w === 'gods') this.enter({ n: s.n + 1, kind: 'select' }); else if (this.bad || t.j) this.enter({ n: s.n + 1, kind: 'play', gods: s.gods, arena: s.arena, carry: [G.f.map(f => Math.max(1, f.stocks)), G.f.map(f => Math.min(999, f.dmg)), G.f.map(f => f.ult)] }); }
-    else if (this.wish === 'again' && t.w === 'again') this.enter({ n: s.n + 1, kind: 'play', gods: s.gods, arena: UI.pickArena() });
+      else if (now - this.hold > 800) this.enter({ n: s.n + 1, kind: 'play', gods: [UI.cursor[0], t.c], arena: UI.pickArena(), rules: UI.rules() });
+    } else if (this.live) { if (this.wish === 'gods' || t.w === 'gods') this.enter({ n: s.n + 1, kind: 'select' }); else if (this.bad || t.j) this.enter({ n: s.n + 1, kind: 'play', gods: s.gods, arena: s.arena, rules: s.rules, carry: [G.f.map(f => Math.max(1, f.stocks)), G.f.map(f => Math.min(999, f.dmg)), G.f.map(f => f.ult)] }); }
+    else if (this.wish === 'again' && t.w === 'again') this.enter({ n: s.n + 1, kind: 'play', gods: s.gods, arena: UI.pickArena(), rules: UI.rules() });
     /* nobody has to press anything to stay: after a while both are back at the gods */
     else if (this.wish === 'gods' || t.w === 'gods' || now - this.overAt > REST) this.enter({ n: s.n + 1, kind: 'select' });
   },
@@ -408,12 +413,15 @@ const Online = {
     this.stage = s; this.wish = ''; this.hold = 0; this.bad = false; this.live = false; this.letGo(); this.last = 0;
     if (s.kind === 'select') return UI.toSelect('online');
     UI.mode = 'online'; UI.cursor = s.gods.slice(); UI.locked = [true, true]; Sound.play('go'); UI.show('game');
-    startMatch({ gods: s.gods.map(i => GODS[i].id), cpu: [null, null], arena: s.arena, carry: s.carry });
+    startMatch({ gods: s.gods.map(i => GODS[i].id), cpu: [null, null], arena: s.arena, carry: s.carry, lives: s.rules[0], items: !!s.rules[1], seed: Array.from(this.code).reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 1000003, s.n) });
     /* a slower connection gets a little more button delay, which means fewer corrections on screen */
     Roll.start(this.me, clamp(Math.round(this.ping / 2 / STEP) - 2, 2, 6)); this.acked = -1; this.ahead = null; this.rate = 1; this.stuckAt = 0; this.ducked = false; this.live = true; acc = 0;
   },
   /* Pages in the background get no pictures to draw and few timers, but the rival should still hear from them. */
   nudge() { if (document.hidden) this.tick(); },
+  /* Quick chat: only the number of a line travels, never any text. */
+  say(k) { const now = performance.now(); if (!this.on || !CHAT[k] || (this.says[this.me] && now - this.says[this.me].t < 700)) return; this.said = [this.said[0] + 1, k]; this.sentAt = 0; this.show(this.me, k); },
+  show(i, k) { this.says[i] = { text: CHAT[k], t: performance.now() }; Sound.play('ui'); if (UI.screen !== 'game') UI.toast(`${tagOf(i)}: ${CHAT[k]}`); },
   want(wish) { this.wish = wish; this.sentAt = 0; },
 
   /* Runs the match up to now. Called instead of the plain loop while an online round is on. */

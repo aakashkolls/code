@@ -12,7 +12,7 @@ const LEVELS = {
 const chance = p => Math.random() < p;
 
 class Brain {
-  constructor(me, foe, level) { this.me = me; this.foe = foe; this.L = LEVELS[level] || LEVELS.medium; this.hist = []; this.hold = {}; for (const a of ACTIONS) this.hold[a] = 0; this.plan = 'engage'; this.t = 0; this.guardT = 0; this.judged = 0; this.seenEnt = new WeakSet(); this.offT = 0; this.lag = 0; this.dive = false; this.chainId = 0; this.chainOk = false; this.wait = rnd(10, 40); this.kit = KIT[me.god.id]; }
+  constructor(me, foe, level) { this.me = me; this.foe = foe; this.L = LEVELS[level] || LEVELS.medium; this.hist = []; this.hold = {}; for (const a of ACTIONS) this.hold[a] = 0; this.plan = 'engage'; this.t = 0; this.guardT = 0; this.judged = 0; this.seenEnt = new WeakSet(); this.eyed = new WeakMap(); this.offT = 0; this.lag = 0; this.dive = false; this.chainId = 0; this.chainOk = false; this.wait = rnd(10, 40); this.kit = KIT[me.god.id]; }
   tap(a, frames = 3) { const p = this.me.pad; p.h[a] = 0; p.press(a); this.hold[a] = frames; }
   keep(a, frames = 4) { this.me.pad.h[a] = 1; this.hold[a] = frames; }
   go(d) { const p = this.me.pad; p.h.left = d < 0 ? 1 : 0; p.h.right = d > 0 ? 1 : 0; if (d) p.lastX = d; }
@@ -46,8 +46,18 @@ class Brain {
     if (this.defend(s)) return;
     if (st === 'attack') return this.chain();
     if (st !== 'ground' && st !== 'air') return;
+    if (this.fetch()) return;
     if (--this.t <= 0) this.choose(s);
     this.act(s);
+  }
+  /* Go and get a gift that lies nearby, unless the other one is on top of us. */
+  fetch() {
+    const { me, foe, L } = this; if (hyp(foe.x - me.x, foe.y - me.y) < 120) return false;
+    for (const e of G.ents) {
+      if (!(e instanceof Gift) || e.dead || e.y < e.to - 60) continue; if (!this.eyed.has(e)) this.eyed.set(e, chance(0.35 + L.wit * 0.5) ? 170 : 0); const left = this.eyed.get(e), dx = e.x - me.x, dy = e.y - me.y; if (left <= 0 || Math.abs(dx) > 460 || dy < -330) continue;
+      this.eyed.set(e, left - 1); if (Math.abs(dx) > 10) this.go(sgn(dx)); if (dy < -70 && Math.abs(dx) < 130 && (me.ground || (me.jumps > 0 && me.vy > 1))) this.tap('up', 16); else if (dy > 20 && me.ground && me.ground.pass && Math.abs(dx) < 60) this.tap('down', 4); return true;
+    }
+    return false;
   }
   /* Flying and charging powers still listen to the keys. */
   steer() { const { me, foe } = this, p = me.pad, S = me.spec, dx = foe.x - me.x; if (S.kind === 'glide') { this.go(Math.abs(me.x) > 330 ? -sgn(me.x) : sgn(dx)); if (me.f > 24 && me.ground === null && me.y < -40 && chance(0.12)) this.tap(Math.abs(dx) < 80 ? 'atk' : 'up', 2); } else if (me.slot !== 0 && me.slot !== 4) this.go(sgn(dx)); if (me.slot === 1 && me.sp.over === 0) this.go(me.x * me.dir < 0 && Math.abs(me.x) > 220 ? -me.dir : me.dir); if (p.h.down && !this.hold.down) p.h.down = 0; }
