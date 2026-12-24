@@ -4,7 +4,7 @@
    once; the rival is guessed to keep holding theirs. When the real buttons arrive and the guess was
    wrong, the match jumps back to that frame and replays up to now before the next picture is drawn.
    ========================================================================== */
-const PROTOCOL = 5;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
+const PROTOCOL = 6;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
 const AHEAD = 15;     /* frames a computer may run on guesses before it has to wait */
 const RING = AHEAD + 2;
 const STATE = ['t', 'frame', 'freeze', 'shake', 'slow', 'phase', 'pt', 'winner', 'boltFlash', 'sudden', 'cut', 'cutI'];
@@ -358,7 +358,7 @@ const Online = {
   hear(raw, now) {
     const m = readMessage(raw); if (!m || m.k !== this.code) return;
     /* both came back at once and both opened the room: one of them steps back */
-    if (this.host && m.r === 'h' && this.state === 'wait' && this.back && m.u === this.rival && this.who > m.u) return this.reopen(this.back, false, true);
+    if (!m.x && this.host && m.r === 'h' && this.state === 'wait' && this.back && m.u === this.rival && this.who > m.u) return this.reopen(this.back, false, true);
     if ((m.r === 'h') === this.host) return;
     if (m.v !== PROTOCOL) { if (!this.mate) this.quit('version'); return; }
     /* pairing: the guest answers the host by name, the host answers the first guest, later guests find the room full */

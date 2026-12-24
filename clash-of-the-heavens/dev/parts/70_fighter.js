@@ -412,7 +412,7 @@ class Fighter {
     if (dy >= 0) {
       let hit = null;
       for (const s of SURFACES) {
-        if (nx < s.x1 - 6 || nx > s.x2 + 6 || oy > s.y + 0.01 || ny < s.y) continue;
+        if (nx < s.x1 - 6 || nx > s.x2 + 6 || oy > s.y + (s.pass ? 0.01 : 5) || ny < s.y) continue;   /* skimming in over the edge of the main stage counts as standing on it */
         if (s.pass && ((this.dropT > 0 && this.dropS === s) || (this.pad.h.down && this.state !== 'hit' && this.state !== 'dizzy'))) continue;
         if (!hit || s.y < hit.y) hit = s;
       }

@@ -61,7 +61,7 @@ class Shot extends Ent {
   box() { const r = this.r * this.size; return { x: this.x - r, y: this.y - r, w: r * 2, h: r * 2 }; }
   data() { if (this.boom) { this.end(); return null; } return this.H; }
   onHit(t, r) { if (r === 'counter') this.dead = true; else if (!this.pierce && !this.comes) this.end(); }
-  draw(c, x, y) { SHOTS[this.look].draw(c, x, y, this); }
+  draw(c, x, y) { X = c; SHOTS[this.look].draw(c, x, y, this); }
 }
 /* A round burst of force. With n above 1 it stings n - 1 times and the last sting launches. */
 class Blast extends Ent {
@@ -238,7 +238,7 @@ class Fall extends Ent {
     const t = this.owner.foe; this.vy = Math.min(24, this.vy + 0.34); this.y += this.vy; if (this.y < -260 && t.state !== 'dead' && t.state !== 'halo') this.x += clamp(clamp(t.x, STAGE.x1, STAGE.x2) - this.x, -5.4, 5.4);
     if (this.look === 'sun') for (let i = 0; i < 3; i++) FX.ember(this.x, this.y - 30, ['#ffd23a', '#ff7a1e', '#fffbe0'], { w: this.r, h: 40, vy: -4, size: 2.4 }); else FX.puffs(this.x + rnd(-80, 80), this.y - 60, 1, { size: 1.6 });
     if (this.y < -this.r * 0.55) return; this.dead = true; Sound.play('quake', this.x / 900); Sound.play('pillar', this.x / 900); G.shake = Math.max(G.shake, 26); G.boltFlash = 8;
-    new Blast({ owner: this.owner, x: this.x, y: -40, r: 290, life: 34, hot: 13, H: { d: 21, b: 64, g: 92, ang: 66, heavy: true, last: true } }); for (const q of [-1, 0, 1]) { FX.puffs(this.x + q * 110, 0, 9, { w: 60, size: 2.2 }); FX.chips(this.x + q * 70, -10, 9, this.look === 'sun' ? ['#ffd23a', '#ff7a1e', '#5a2a1a'] : ['#9a8878', '#6fa04a', '#c9b8a6'], 15); }
+    new Blast(Object.assign({ owner: this.owner, x: this.x, y: -40, r: 290, life: 34, hot: 13, H: { d: 21, b: 64, g: 92, ang: 66, heavy: true, last: true } }, this.boom)); for (const q of [-1, 0, 1]) { FX.puffs(this.x + q * 110, 0, 9, { w: 60, size: 2.2 }); FX.chips(this.x + q * 70, -10, 9, this.look === 'sun' ? ['#ffd23a', '#ff7a1e', '#5a2a1a'] : ['#9a8878', '#6fa04a', '#c9b8a6'], 15); }
   }
   box() { return { x: this.x - this.r, y: this.y - this.r, w: this.r * 2, h: this.r * 2 }; }
   touch(t) { return hyp(t.x - this.x, t.cy - this.y) < this.r + 18; }
