@@ -35,7 +35,7 @@ const SHOTS = {
 /* Anything thrown. g gravity, turn homing (0 to 1), hops bounces left, comes flies back to the thrower,
    pierce keeps going after a hit, boom the blast it ends in, pool leaves a venom puddle, runs along the ground. */
 class Shot extends Ent {
-  constructor(o) { super(Object.assign({ look: 'arrow', r: 18, g: 0, turn: 0, hops: 0, brake: 0.45, comes: false, back: undefined, loose: 0, pierce: false, runs: false, pool: false, boom: null, size: 1, spin: 0, top: 2, life: 70, light: true, reflects: true, weapon: false }, o)); if (this.comes) this.back = false; }
+  constructor(o) { super(Object.assign({ look: 'arrow', r: 18, g: 0, turn: 0, hops: 0, brake: 0.45, comes: false, back: undefined, loose: 0, pierce: false, runs: false, pool: false, boom: null, to: null, size: 1, spin: 0, top: 2, life: 70, light: true, reflects: true, weapon: false }, o)); if (this.comes) this.back = false; }
   step() {
     const m = this.owner, t = m.foe, L = SHOTS[this.look]; this.spin += 0.34 * sgn(this.vx || 1);
     if (this.loose) { if (this.f > this.loose + 40) this.dead = true; }
@@ -47,6 +47,7 @@ class Shot extends Ent {
     if (this.turn && t.state !== 'dead' && t.state !== 'halo') { const dx = t.x - this.x, dy = t.cy - this.y, q = hyp(dx, dy) || 1, v = hyp(this.vx, this.vy); this.vx += ((dx / q) * v - this.vx) * this.turn; this.vy += ((dy / q) * v - this.vy) * this.turn; }
     this.vy += this.g; const oy = this.y; this.x += this.vx; this.y += this.vy;
     if (L.trail) L.trail(this);
+    if (this.to !== null && this.y >= this.to) return this.end();
     if (this.g && this.vy > 0) for (const s of SURFACES) if (this.x > s.x1 && this.x < s.x2 && oy + this.r * 0.8 <= s.y + 2 && this.y + this.r * 0.8 >= s.y) { this.floor(s); break; }
     if (this.g && !this.dead && Math.abs(this.x) < STAGE.x2 && this.y > 26 && this.y < STAGE.bottom) this.end();
   }

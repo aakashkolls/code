@@ -4,7 +4,7 @@
    once; the rival is guessed to keep holding theirs. When the real buttons arrive and the guess was
    wrong, the match jumps back to that frame and replays up to now before the next picture is drawn.
    ========================================================================== */
-const PROTOCOL = 4;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
+const PROTOCOL = 5;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
 const AHEAD = 15;     /* frames a computer may run on guesses before it has to wait */
 const RING = AHEAD + 2;
 const STATE = ['t', 'frame', 'freeze', 'shake', 'slow', 'phase', 'pt', 'winner', 'boltFlash', 'sudden', 'cut', 'cutI'];
@@ -193,11 +193,11 @@ function directRoute(code, host, taken) {
 /* Routes 2 to 5: a relay. It speaks MQTT 3.1.1, and this is all of it that the game needs. */
 function relayRoute([url, user], code, host) {
   const inbox = [], enc = new TextEncoder(), dec = new TextDecoder(), topic = side => `clash-of-the-heavens/${code}/${side}`;
-  let ws = null, rest = new Uint8Array(0), up = false, over = false, tries = 0, timer = 0;
+  let ws = null, rest = new Uint8Array(0), up = false, over = false, tries = 0, timer = 0, wide = false;
   const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
   const put = (type, body) => { const head = [type]; let n = body.length; do { head.push((n & 127) | (n > 127 ? 128 : 0)); n >>= 7; } while (n); if (ws && ws.readyState === 1) ws.send(new Uint8Array([...head, ...body])); };
   const take = (type, body) => {
-    if (type === 2) { if (body[1] === 0) put(0x82, [0, 1, ...str(topic(host ? 'guest' : 'host')), 0]); else ws.close(); }
+    if (type === 2) { if (body[1] === 0) put(0x82, [0, 1, ...str(topic(host ? 'guest' : 'host')), 0, ...((wide = host && !!Online.back) ? [...str(topic('host')), 0] : [])]); else ws.close(); }   /* a room opened a second time also listens for a second host */
     else if (type === 9) { up = body[2] < 3; tries = 0; Online.sentAt = 0; Online.nudge(); }
     else if (type === 3) { if (body.length < 4096 && inbox.length < 200) try { inbox.push(JSON.parse(dec.decode(body.subarray(2 + ((body[0] << 8) | body[1]))))); } catch (e) { /* not one of ours */ } Online.nudge(); }
   };
@@ -222,7 +222,7 @@ function relayRoute([url, user], code, host) {
   dial();
   return {
     inbox: () => inbox.splice(0), ready: () => up, open: () => up,
-    send(m) { if (ws && ws.bufferedAmount < 8000) put(0x30, [...str(topic(host ? 'host' : 'guest')), ...enc.encode(JSON.stringify(m))]); },
+    send(m) { if (wide && Online.state === 'up') { wide = false; put(0xa2, [0, 2, ...str(topic('host'))]); } if (ws && ws.bufferedAmount < 8000) put(0x30, [...str(topic(host ? 'host' : 'guest')), ...enc.encode(JSON.stringify(m))]); },
     wake() { if (!up && !over) { hang(); dial(); } },
     close(last) { over = true; if (last && up) this.send(last); put(0xe0, []); clearInterval(beat); hang(); }
   };
@@ -237,7 +237,7 @@ function netLink(code, host, taken) {
     routes, open: () => routes.some(r => r.open()), alive: () => true, via: () => (lead && lead === direct ? 'direct' : 'relay'),
     inbox() {
       const now = performance.now(), out = [];
-      for (const r of routes) for (const m of r.inbox()) { out.push(m); if (!m || typeof m.p !== 'number') continue; const lag = now - m.p; r.lag = now - r.seen > 5000 ? lag : lerp(r.lag, lag, 0.15); r.seen = now; }
+      for (const r of routes) for (const m of r.inbox()) { if (m && m.id === Online.id) continue; out.push(m); if (!m || typeof m.p !== 'number') continue; const lag = now - m.p; r.lag = now - r.seen > 5000 ? lag : lerp(r.lag, lag, 0.15); r.seen = now; }
       return out;
     },
     send(m) {

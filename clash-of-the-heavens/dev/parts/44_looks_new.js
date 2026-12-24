@@ -38,7 +38,7 @@ dress('artemis', [54, 39, 22, 52], [16, 18, 48], {
   head(J, C) { face(C.skin, 0, { lash: true, brow: C.hair2, iris: '#5a9ae8', lips: '#d8606a' }); crop(J, C.hair, 'part'); ball(C.hair, -8.6, -13, 5); band(C.trim, [-9.6, -10], [-5, -14.6], 0, 1, 3); circlet(C.trim, null, -8.6); X.beginPath(); X.arc(5.4, -14.6, 6, 0.3, 2.84); X.quadraticCurveTo(5.4, -9.4, 11.1, -12.8); X.closePath(); inked('#e6f2ff'); },
   held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.moonbow(J)); }
 });
-dress('hermes', [58, 40, 24, 28], [34, 48, 17], {
+dress('hermes', [64, 40, 24, 28], [34, 48, 17], {
   col: { skin: '#e8b48a', hair: '#8a4f26', hair2: '#6a3818', cloth: '#fbf6ea', main: '#e8762a', trim: GOLD, feather: '#ffffff' }, alt: { cloth: '#2f6a78', main: '#f0c23a', hair: '#e8c26a', hair2: '#b8893a' },
   back(J, C) { const s = swayOf(J, 34), n = J.neck; rope(C.main, 5, 5.4, strand(J, n[0] - 5, n[1] + 1, 46, -60 + s * 0.2, -18, 0.4, 6)); rope(shadeOf(C.main), 4.4, 5, strand(J, n[0] - 4, n[1] + 3, 36, -40, -22, 1.6, 6)); },
   torso(J, C, B) { bareChest(C, B, 6.8); const T = B.torso; poly(C.cloth, -10.8, -T * 0.94, -4, -T, 8.4, -T * 0.24, 8, 2, -8, 2, -9, -T * 0.4); rimmed(C.trim, 2, -4, -T * 0.98, 8.6, -T * 0.26); blob(C.main, -11, -T * 0.86, -7, -T * 1.12, 3, -T * 1.14, 11, -T * 0.94, 7, -T * 0.78, -3, -T * 0.76); ball(C.trim, 7, -T * 0.88, 3); },
@@ -93,4 +93,98 @@ dress('ra', [48, 58, 30, 40], [54, 72, 24], {
   leg: { shoe: '#c98a2c', straps: '#c98a2c' }, arm: { cuff: GOLD, band: GOLD, cuff0: 0.3 }, maw: false,
   head(J, C) { arcLine(INK, 5.4, 1, -30, 13.4, 0, TAU); arcLine(C.trim, 3.4, 1, -30, 13.4, 0, TAU); ball('#ff6a2a', 1, -30, 12); dot('#ffd07a', 4, -34, 3.4); nemes(C.trim, C.stripe, C.trim); BEAST.falcon(J, C.feather, C.face, '#ffb01e', { mark: '#1f2a44' }); rimmed(C.trim, 2.4, -10, -5, -4, -12.6, 5, -14.4, 11, -9); },
   held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.sunStaff(J)); }
+});
+
+/* ---- Freya to Narasimha ---- */
+dress('freya', [56, 40, 24, 62], [22, 70, 14], {
+  col: { skin: '#f7d0b0', hair: '#f4c850', hair2: '#cf9430', cloth: '#c23a6a', main: '#7a4f38', trim: GOLD, feather: '#a87a52', tip: '#f0dcc0' }, alt: { cloth: '#2f7a8a', feather: '#e8eef6', tip: '#8fb0d8', hair: '#d8602e', hair2: '#a83c1a' },
+  back(J, C) { cloak(J, C, C.main, { w0: 12, w1: 34, len: 50 }); const s = (J.sway + J.lift) * 14, x = J.neck[0] - 3, y = J.neck[1] + 6; for (let r = 2; r >= 0; r--) for (let i = 0; i < 5; i++) leaf(r % 2 ? C.tip : C.feather, x - r * 4 - i * 2.4, y + r * 12 + i * 2, 142 - i * 13 + s + r * 3, 24 + r * 3, 6.4); mane(J, C.hair2, 52, { w: 9, a0: 156, a1: 100, two: C.hair }); },
+  torso(J, C, B) { bodice(C, B, C.cloth, C.trim, '#ff9a3a', { scales: true }); furCollar(C.feather, B, 0.72); gem('#ffb03a', 5, -B.torso * 0.9, 3.4); },
+  skirt(J, C, B) { skirt(J, B, C.cloth, 1.24, { hem: C.trim, flare: 9, w: 7.6 }); belt(J, B, C.main, 7, C.trim); hang(J, C.tip, 24, 3, 4.6); },
+  leg: { shoe: '#6a4632', greave: '#c98a4a' }, arm: { cuff: GOLD, cuff0: 0.25, band: GOLD },
+  head(J, C) { face(C.skin, 0, { lash: true, brow: C.hair2, iris: '#3fae7a', lips: '#c8405a' }); crop(J, C.hair, 'part'); braid(J, -7.4, 4, C.hair, C.trim, 6, 92, 3.8); circlet(C.trim, '#ff9a3a', -8.4); headWing(C.tip, C.feather, -7, -8, 21, 208, 4, 16); },
+  held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.norseSword(J, '#fbe9c8', 56)); }
+});
+dress('heimdall', [46, 40, 28, 56], [28, 88, 18], {
+  col: { skin: '#e8b48c', hair: '#fbf0d0', hair2: '#d8c08a', cloth: '#fbf7ee', main: '#4f6fb8', trim: GOLD, armor: '#f0c14a', sleeve: '#fbf7ee', horn: '#e6c27e' }, alt: { cloth: '#38406a', sleeve: '#4a5488', main: '#c2502e', armor: '#cfd8e6', hair: '#6a4a34', hair2: '#4a3224' },
+  back(J, C) { cloak(J, C, C.main, { x: 4, w0: 18, w1: 44, len: 62, hem: C.trim }); mane(J, C.hair2, 24, { w: 8 }); },
+  torso(J, C, B) { cuirass(C.armor, '#fff6dc', B, '#5ad0ff', 9); rimmed('#7a4f38', 2.8, -11, -26, 9, -3); },
+  skirt(J, C, B) { skirt(J, B, C.cloth, 1.3, { hem: C.trim, flare: 6, w: 8.8 }); ['#ff5a5a', '#ffb03a', '#ffe66b', '#5ae07a', '#4fb7ff', '#b07aff'].forEach((c, i) => hang(J, c, 33 - i * 1.4, 8 - i * 2.1, 1.5, 2 + i)); belt(J, B, '#7a4f38', 9, C.trim); const h = J.hip; frame([h[0] - 10, h[1] + 7], 0.5, () => { X.beginPath(); X.moveTo(-8, -2); X.quadraticCurveTo(2, 6, 10, -7); X.lineTo(15, -1); X.quadraticCurveTo(5, 12, -8, 2); X.closePath(); inked('#fff0cc'); line(GOLD, 2.4, 9.6, -7, 15, -1); }); },
+  leg: { shoe: '#d9a43a', greave: '#f0c14a' }, arm: { cuff: GOLD, cuff0: 0.1 }, pauldron(J, C, side) { guards('plate', C.armor, '#fff6dc')(J, C, side); },
+  head(J, C) { face(C.skin, 0, { brow: C.hair2, chin: 11.4, iris: '#ffb01e' }); beard(J, C.hair, 0.5, { skin: C.skin }); helm(C.armor, '#fff6dc', {}); for (const s of [0, 1]) { const x = s ? -5 : 6, k = s ? 1 : 0.8; if (!s) hornOut(shadeOf(C.horn), x, -12, [12, -21, 21, -20, 24, -13, 19, -9], 4); else { rope(C.horn, 5.6 * k, 3.2, [x, -11, -11, -22, -21, -20, -23, -10, -16, -4, -10, -7]); for (const [a, b] of [[-11, -21], [-19, -20], [-23, -12], [-17, -5]]) crease(shadeOf(C.horn), 1, 1.4, a - 2, b + 2, a + 2, b - 2); } } },
+  held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.greatsword(J, '#ffe9a8')); }
+});
+dress('hel', [56, 46, 26, 60], [58, 70, 28], {
+  col: { skin: '#dfe6ea', dead: '#6f9aa6', hair: '#1f2a34', hair2: '#3a5866', cloth: '#22404e', main: '#4fa09a', trim: '#c9d8d0', bone: '#efe9d6', sleeve: '#2a4c5a' }, alt: { cloth: '#40284e', sleeve: '#523262', main: '#b05a9a', hair: '#e8ecf2', hair2: '#a8b4c8', dead: '#8a6aa0' },
+  back(J, C) { cloak(J, C, C.cloth, { w0: 12, w1: 44, len: 66, ragged: 6 }); mane(J, C.hair, 56, { w: 10, a0: 152, a1: 98, two: C.hair2 }); },
+  torso(J, C, B) { bodice(C, B, C.cloth, C.trim, '#7fe8d8', { lace: true }); for (const q of [0.34, 0.5, 0.66]) rimmed(C.bone, 1.7, -7, -B.torso * q, 1, -B.torso * q - 1.8, 6.4, -B.torso * q + 0.4); },
+  skirt(J, C, B) { skirt(J, B, C.cloth, 1.78, { flare: 8, w: 7.6 }); hang(J, C.main, 46, 3, 5, -2); hang(J, C.main, 38, -4, 4, 6); belt(J, B, C.trim, 6.4, '#7fe8d8'); ball(C.bone, J.hip[0] + 2, J.hip[1] + 1, 4.4); dot(INK, J.hip[0] + 0.6, J.hip[1] + 1, 1.2); dot(INK, J.hip[0] + 3.8, J.hip[1] + 1, 1.2); },
+  leg: { shoe: '#1c2c38' }, arm: { cuff: '#c9d8d0', cuff0: 0.35 }, pauldron(J, C, side) { guards('spike', C.bone, C.main)(J, C, side); },
+  head(J, C) { face(C.skin, 0, { lash: true, brow: C.hair, iris: '#4fd8c8', lips: '#3f6f7a' }); X.save(); pathPoly([3.4, -18, 1.8, -8, 3.6, -3, 1.6, 3, 3.2, 14, -14, 14, -14, -18]); X.clip(); X.beginPath(); X.moveTo(-9, 3); X.quadraticCurveTo(-10, -13, 3, -13); X.lineTo(4, 11); X.quadraticCurveTo(-4, 12, -9, 3); X.closePath(); X.fillStyle = C.dead; X.fill(); oval(INK, 0.6, -2, 3.8, 3.6, 0, false); dot('#8fffe8', 1, -2, 1.5); X.restore(); crease(INK, 0.9, 1.2, 3.4, -12, 1.8, -8, 3.6, -3, 1.6, 3, 3.2, 11); for (const q of [-3.4, -1, 1.2]) line(INK, 1, q, 6, q + 0.2, 9); crop(J, C.hair, 'part'); for (const [x, l, a] of [[-8, 13, 238], [-4, 19, 254], [1, 23, 268], [6, 19, 282], [10, 13, 298]]) leaf(C.bone, x, -11, a, l, 3.4); line(C.trim, 3, -10, -8, 0, -11.6, 12, -9); gem('#7fe8d8', 2, -11.4, 2.8); },
+  held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.boneStaff(J)); }
+});
+dress('fenrir', [48, 34, 38, 34], [18, 26, 16], { dual: 26, tail: [-62, -40, 26],
+  col: { skin: '#7a879e', face: '#66738c', light: '#c4cedd', fur: '#4a5570', cloth: '#5a4436', main: '#8b97a8', trim: '#c7d2e0' }, alt: { skin: '#3c3a4c', face: '#2f2d40', light: '#8a86a0', fur: '#c23a3a', cloth: '#6a5a48' },
+  back(J, C) { const p = tailOf(J, C.fur, 50, 7, 9, -24, -64), e = p.slice(-2); leaf(C.fur, e[0], e[1], 230, 22, 9); leaf(C.light, e[0] - 4, e[1] - 6, 232, 15, 5); const s = swayOf(J); atHead(J, () => tress(C.fur, [-4, -12, 204 + s, 22, 9, 3], [-8, -7, 184 + s, 26, 10, -3], [-9, 0, 164 + s, 27, 10, 3], [-9, 7, 146 + s, 26, 10, -3], [-7, 13, 126 + s, 22, 9, 3])); },
+  torso(J, C, B) { bareChest(C, B, 9.4); const T = B.torso; hair(C.light, -7, -T * 0.94, 0, -T * 1.04, 8, -T * 0.94, 6, -T * 0.7, 3.4, -T * 0.56, 1, -T * 0.34, -2, -T * 0.58, -5, -T * 0.72); furCollar(C.fur, B, 0.9); },
+  skirt(J, C, B) { skirt(J, B, C.cloth, 0.86, { flare: 6, w: 9.6 }); hair(C.fur, J.hip[0] - 12, J.hip[1] - 4, J.hip[0], J.hip[1] - 7, J.hip[0] + 12, J.hip[1] - 4, J.hip[0] + 9, J.hip[1] + 6, J.hip[0] + 4, J.hip[1] + 10, J.hip[0] - 2, J.hip[1] + 5, J.hip[0] - 8, J.hip[1] + 9); },
+  leg: { shoe: '#4a5570', anklet: '#8b97a8' }, arm: { cuff: '#8b97a8', cuff0: 0.35 }, maw: false,
+  over(J, C) { for (const [k, n] of [['A', 4], ['B', 3]]) { const e = J['e' + k], h = J['h' + k], q = mid(e, h, 0.72); let a = 96 + J.sway * 26 - J.lift * 20, x = q[0], y = q[1] + 4; for (let i = 0; i < n; i++) { oval(i % 2 ? C.main : C.trim, x, y, 2.4, 3.6, (a - 90) * D2R); dot(INK, x, y, 1); x += Math.cos(a * D2R) * 5.4; y += Math.sin(a * D2R) * 5.4; a += 4; } } claws(J.hA, J.P.a1 + J.P.a2, '#f4f0e6'); claws(J.hB, J.P.b1 + J.P.b2, '#d8d4cc'); },
+  head(J, C) { BEAST.canine(J, C.face, C.light, '#7fe8ff', { ear: 18, inner: '#3a3548', snarl: true }); line('#3a3548', 1.8, 8.6, -12.6, 11.4, -2.4); tress(C.fur, [-6, -11, 214, 12, 6, 2], [-9, 6, 130, 13, 6, 2], [-3, 10, 108, 12, 6, 2]); },
+  held() {}
+});
+dress('hephaestus', [30, 34, 24, 44], [26, 62, 22], { round: 30,
+  col: { skin: '#cf9068', hair: '#5a3424', hair2: '#e8622a', cloth: '#7a3a26', main: '#8a5a34', trim: '#d99a4a', armor: '#c07a3a', legs: '#5a4438' }, alt: { cloth: '#2f4a5a', main: '#4a4a58', armor: '#8b97a8', trim: '#d8dfe6', hair: '#c9cdd6', hair2: '#4fb7ff' },
+  back(J, C) { const n = J.neck, g = 0.6 + 0.4 * Math.sin(J.t * 0.12); frame([n[0] - 13, n[1] + 14], J.lean, () => { poly('#4a4458', -9, -14, -4, -14, -4, -27, -9, -27); poly('#6e7686', -11, -31, -2, -31, -3, -26, -10, -26); blob(C.armor, -13, -8, -6, -16, 9, -14, 12, 2, 8, 16, -8, 16, -14, 6); band('#6e7686', [-13, 9], [11, 9], 0, 1, 3); oval(INK, -3, -1, 7.4, 7.4, 0, false); dot('#c2301a', -3, -1, 6); dot(mix('#ff7a1e', '#ffd23a', g), -3, 0, 4.4); for (const q of [-6, -3, 0]) line(INK, 1.5, q, -7, q, 6); }); },
+  torso(J, C, B) { bareChest(C, B, 9.8); const T = B.torso; poly(C.main, -5, -T * 0.92, 6.4, -T * 0.92, 10, -T * 0.2, 9, 3, -8, 3, -9, -T * 0.2); rimmed(C.main, 3, -5, -T * 0.9, -9, -T); rimmed(C.main, 3, 6, -T * 0.9, 10, -T); for (const [x, y] of [[-3, 0.8], [4.6, 0.8]]) ball(C.trim, x, -T * y, 1.7); crease(shadeOf(C.main), 1, 1.5, -5, -T * 0.42, 6, -T * 0.42); },
+  skirt(J, C, B) { skirt(J, B, C.main, 1.12, { flare: 4, w: 9.6, hem: C.trim }); belt(J, B, '#4a3428', 10, C.trim); frame([J.hip[0] - 9, J.hip[1] + 3], 0.1 + J.sway * 0.4, () => { line(INK, 4.6, 0, 0, -1, 17); line('#8b97a8', 2.6, 0, 0, -1, 17); poly('#6e7686', -5, 14, 3, 14, 4, 20, -6, 20); }); },
+  leg: { shoe: '#4a3428', greave: '#c07a3a' }, arm: { cuff: '#8a5a34', cuff0: 0, glove: '#8a5a34', band: '#c07a3a' }, pauldron(J, C, side) { if (side === 'A') guards('plate', C.armor, C.trim)(J, C, side); },
+  head(J, C) { face(C.skin, 0, { brow: C.hair, chin: 12, iris: '#e8822e' }); dot('#8a5444', 2, 3.4, 1.5); beard(J, C.hair, 0.95, { skin: C.skin, w: 1.25 }); tress(C.hair2, [2.4, 20, 94, 8, 4, 1], [7.6, 19, 82, 7, 3.4, -1]); crop(J, C.hair, 'short'); rimmed('#4a3428', 3.4, -10.4, -5, 0, -10, 12.6, -8); for (const x of [2, 9.4]) { ball(C.trim, x, -11.4, 4.6); dot('#ff9a3a', x, -11.4, 2.8); dot('#ffe9a8', x + 1, -12.4, 1); } },
+  held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.forgeHammer(J)); }
+});
+dress('horus', [57, 60, 30, 40], [18, 56, 18], {
+  col: { skin: '#b06e40', feather: '#2f6fc0', face: '#8a5a36', cream: '#fbf0d8', cloth: '#fdf6e6', main: '#2f6fc0', trim: GOLD, crown: '#d8342a' }, alt: { skin: '#7a4a30', feather: '#c2502e', face: '#3a3a56', cream: '#e8dcc8', main: '#c2502e', crown: '#2f9a8a' },
+  back(J, C) { backWings(J, C.feather, C.trim, 50, 6); },
+  torso(J, C, B) { bareChest(C, B, 7.4); usekh(C.trim, C.main, C.crown, B); rimmed(C.trim, 2.4, -8, -B.torso * 0.6, 7, -B.torso * 0.1); },
+  skirt(J, C, B) { kilt(J, C, B, C.cloth, C.trim, C.main, '#35c5e0'); },
+  leg: { shoe: '#c98a2c', greave: GOLD }, arm: { cuff: GOLD, band: GOLD, cuff0: 0.2 }, maw: false,
+  head(J, C) { BEAST.falcon(J, C.face, C.cream, '#ffd23a', { mark: '#2a1a14' }); X.beginPath(); X.moveTo(-5, -13); X.bezierCurveTo(-7, -26, -8, -38, -1, -41); X.bezierCurveTo(6, -40, 7, -28, 10, -13); X.closePath(); inked('#fbf7ee', [-8, -42, 10, -13]); ball('#fbf7ee', -1, -42, 3); poly(C.crown, -11, -5, -12.6, -31, -5, -22, 3, -18, 12.6, -14, 11.4, -8, 2, -11); line(C.trim, 2.4, -10.6, -6, 1, -11.6, 11.6, -8.4); rope(C.trim, 1.8, 1.4, [4, -19, 12, -26, 16, -22, 13, -19]); },
+  held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.khopesh(J)); }
+});
+dress('set', [44, 46, 38, 38], [58, 74, 18], { tail: [-60, 32, 24],
+  col: { skin: '#c2503a', face: '#a83a30', ear: '#3a1f2c', cloth: '#3a2436', main: '#6a2438', trim: '#e0a23a', stripe: '#6a2438', mane: '#e0542e' }, alt: { skin: '#6a5a78', face: '#544666', mane: '#2fb8a8', main: '#1f4a54', stripe: '#1f4a54', cloth: '#2a2436' },
+  back(J, C) { const p = tailOf(J, C.face, 54, 3.4, 2, -10, 40), e = p.slice(-2); leaf(C.trim, e[0], e[1], 150, 11, 4); leaf(C.trim, e[0], e[1], 100, 11, 4); cloak(J, C, C.main, { w0: 14, w1: 44, len: 58, ragged: 5 }); const s = swayOf(J); atHead(J, () => tress(C.mane, [-3, -13, 214 + s, 19, 8, 3], [-8, -8, 194 + s, 22, 8, -3], [-9, -1, 172 + s, 23, 8, 3], [-8, 6, 150 + s, 21, 8, -3])); },
+  torso(J, C, B) { bareChest(C, B, 8.8); usekh(C.trim, C.main, '#e0a23a', B); },
+  skirt(J, C, B) { kilt(J, C, B, C.cloth, C.trim, C.main, '#ff5a3a'); },
+  leg: { shoe: '#3a2430', greave: '#c98a2c' }, arm: { cuff: '#c98a2c', band: '#c98a2c', cuff0: 0.15 }, maw: false, pauldron(J, C, side) { guards('spike', '#c98a2c', '#ffe08a')(J, C, side); },
+  head(J, C) { BEAST.canine(J, C.face, null, '#ffd23a', { ear: 20, inner: C.ear, kohl: '#1c0f1a', snarl: true }); for (const [x, y, a] of [[8.4, -31, 14], [-7, -32.4, -8]]) frame([x, y], a * D2R, () => poly(C.face, -4.4, 6, -5.4, -6, 5.4, -6, 4.4, 6)); X.beginPath(); X.moveTo(11, -8); X.quadraticCurveTo(21, -9, 28, 3); X.quadraticCurveTo(28, 8, 24, 7); X.quadraticCurveTo(22, 1, 11, 1); X.closePath(); inked(C.face, [11, -9, 28, 8]); dot(INK, 25.6, 3.4, 1.3); rimmed(C.trim, 2.6, -9, -7, -2, -12.6, 6, -13.6, 11, -8.6); gem('#ff5a3a', 5, -13, 3); },
+  held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.wasStaff(J, '#8a4a3a', '#ff5a3a')); }
+});
+dress('fujin', [48, 66, 26, 34], [16, 44, 40], { round: 62,
+  col: { skin: '#6fc09a', hair: '#e8622e', hair2: '#b8401e', hide: '#e8c46a', main: '#3f6fb0', trim: GOLD, sack: '#f0f4fa', horn: '#fff2d0' }, alt: { skin: '#b08ad8', hair: '#fbf6ea', hair2: '#c8c0d8', hide: '#d8dfe8', main: '#c2303a', sack: '#ffe0a8' },
+  back(J, C) { const n = J.neck, w = Math.sin(J.t * 0.06) * 3, s = J.sway * 12, P = [n[0] - 32, n[1] + 22, n[0] - 44 - s, n[1] - 8 + w, n[0] - 34 - s, n[1] - 42 + w, n[0] - 4 - s, n[1] - 58 + w, n[0] + 27 - s, n[1] - 42 - w, n[0] + 38, n[1] - 10, n[0] + 28, n[1] + 14]; rope(C.sack, 6, 6, P); for (const [i, r] of [[1, 9.4], [2, 12], [3, 12.6], [4, 11.4], [5, 8.6]]) ball(C.sack, P[i * 2], P[i * 2 + 1], r); rope(C.sack, 8, 8, P.slice(2, 12)); for (const i of [0, 6]) { band(C.main, [P[i * 2] - 5, P[i * 2 + 1] - (i ? 4 : 4)], [P[i * 2] + 5, P[i * 2 + 1] - 4], 0, 1, 3); } mane(J, C.hair2, 30, { w: 9, a0: 196, a1: 120 }); },
+  torso(J, C, B) { bareChest(C, B, 8); rope(C.main, 3.4, 3.4, [-B.sh, -B.torso * 0.94, 0, -B.torso * 0.6, 8, -4]); },
+  skirt(J, C, B) { skirt(J, B, C.hide, 0.9, { flare: 7, w: 8.6, deco: d => { for (const [x, y] of [[-6, 6], [1, 10], [7, 7], [-3, 16], [5, 18], [-8, 20]]) { dot('#7a4a2a', d.h[0] + x, d.top + y, 2); dot(C.hide, d.h[0] + x, d.top + y, 0.8); } } }); belt(J, B, C.main, 8, C.trim); hang(J, C.main, 26, 2, 5); },
+  leg: { anklet: GOLD }, arm: { cuff: GOLD, band: GOLD }, maw: [7, 8.4, 1.1],
+  head(J, C) { face(C.skin, 0, { brow: C.hair, chin: 11.6, iris: '#ffd23a', mouth: false }); X.beginPath(); X.moveTo(1, 6.6); X.quadraticCurveTo(7, 9.4, 12.2, 5.6); X.quadraticCurveTo(11, 11.4, 6.4, 11.4); X.quadraticCurveTo(2, 10.6, 1, 6.6); X.closePath(); inked('#7a1426'); for (const x of [2.8, 10.4]) poly('#ffffff', x - 1.3, 10, x + 1.3, 10, x, 4.8); crop(J, C.hair, 'spiky'); hornOut(C.horn, 7.6, -13, [10, -20, 9.4, -27], 3.2); hornOut(C.horn, -3.4, -14, [-5.6, -22, -5, -29], 3.6); },
+  held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.warFan(J)); }
+});
+dress('durga', [54, 52, 42, 60], [52, 80, 20], { dual: 34, round: 58,
+  col: { skin: '#f0b888', hair: '#241826', hair2: '#4a2c44', cloth: '#d8342e', main: '#e88a2a', trim: GOLD, flower: '#ff6a8a' }, alt: { cloth: '#2f8a5a', main: '#d8b02e', skin: '#c9885c', flower: '#ffd23a' },
+  back(J, C) { frame([J.neck[0] - 2, J.neck[1] - 6], 0, () => { sunHalo(C.trim, C.main, 27, 14, 11); }); mane(J, C.hair, 54, { w: 10, a0: 152, a1: 98, two: C.hair2 }); moreArms(J, C, () => Arms.norseSword(J, '#e8eef6', 50), () => { ball(C.trim, 14, 0, 11); dot('#fff2b0', 14, 0, 6); for (let i = 0; i < 8; i++) leaf(C.trim, 14 + Math.cos(i * 0.785) * 10, Math.sin(i * 0.785) * 10, i * 45, 7, 3); }, { a: 128, b: 172 }); moreArms(J, C, () => { shaft(16, 22, '#8a5a34', 2.4); ball(C.trim, 28, 0, 9); for (const q of [0, 72, 144, 216, 288]) leaf(C.trim, 28 + Math.cos(q * D2R) * 8, Math.sin(q * D2R) * 8, q, 6, 3.4); }, () => { for (const a of [-40, 0, 40]) leaf(C.flower, 8, 0, a, 17, 7); }, { a: 92, b: 140 }); },
+  torso(J, C, B) { bodice(C, B, C.cloth, C.trim, '#35c5e0', { crop: true }); rope(C.flower, 2.6, 2.6, [-7, -26, -3, -12, 3, -8, 8, -14, 9, -25]); },
+  skirt(J, C, B) { skirt(J, B, C.cloth, 1.62, { hem: C.trim, hemW: 4, flare: 10, w: 8 }); belt(J, B, C.trim, 7.4, '#35c5e0'); hang(J, C.main, 38, 3, 6, -2); },
+  leg: { shoe: '#c98a2c', anklet: GOLD }, arm: { cuff: GOLD, band: GOLD, cuff0: 0.2 },
+  head(J, C) { face(C.skin, 0, { lash: true, brow: C.hair, iris: '#b8622a', lips: '#c2283a' }); oval('#d8342e', 6.6, -7.4, 1.3, 2.4, 0, false); crop(J, C.hair, 'part'); crown(C.trim, '#d8342e', 5, 17, -11); ball(C.trim, -8.4, 5, 2.6); dot(C.trim, 9.6, 3.2, 1.2); },
+  held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.trishula(J)); }
+});
+dress('narasimha', [46, 48, 32, 40], [18, 26, 16], { dual: 26, round: 20, tail: [-64, -40, 18],
+  col: { skin: '#e8ac5a', face: '#efb964', light: '#fdeccb', fur: '#c2561e', fur2: '#e8822a', cloth: '#f4c62e', main: '#d8342e', trim: GOLD }, alt: { skin: '#e8e0d4', face: '#f4eee4', light: '#ffffff', fur: '#5a78b8', fur2: '#8fb0e8', cloth: '#7a3aa8', main: '#2f9a8a' },
+  back(J, C) { const p = tailOf(J, C.face, 54, 4, 3, -20, -60), e = p.slice(-2); tress(C.fur, [e[0], e[1], 250, 17, 9, 3]); cloak(J, C, C.main, { w0: 10, w1: 28, len: 44, hem: C.trim }); const s = swayOf(J); atHead(J, () => { for (let i = 0; i < 9; i++) tress(i % 2 ? C.fur2 : C.fur, [-2 - Math.sin(i * 0.4) * 6, -14 + i * 3.6, 250 - i * 18 + s * 0.6, 27 - Math.abs(i - 5), 10, i % 2 ? 3 : -3]); }); },
+  torso(J, C, B) { bareChest(C, B, 9); usekh(C.trim, C.main, '#35c5e0', B); rope('#fdf6e6', 1.6, 1.6, [-10, -26, 0, -12, 8, -3]); },
+  skirt(J, C, B) { skirt(J, B, C.cloth, 1.2, { hem: C.main, hemW: 4, flare: 7, w: 9 }); belt(J, B, C.trim, 9, C.main); hang(J, C.main, 34, 3, 6, -2); },
+  leg: { shoe: '#c98a2c', anklet: GOLD }, arm: { cuff: GOLD, band: GOLD, cuff0: 0.3 }, maw: false,
+  over(J, C) { claws(J.hA, J.P.a1 + J.P.a2, '#fff6e0'); claws(J.hB, J.P.b1 + J.P.b2, '#e8dcc0'); },
+  head(J, C) { tress(C.fur, [-3, 9, 118, 17, 9, 2], [4, 11, 92, 15, 8, -2], [10, 11, 70, 11, 6, -2]); BEAST.cat(J, C.face, C.light, '#ff8a1e', { ear: 9, fang: true, nose: '#8a3a2a' }); tress(C.fur, [-5, -12, 206, 14, 7, 2], [-8, -5, 184, 14, 7, 2], [-9, 2, 160, 14, 7, 2], [-8, 8, 136, 13, 7, 2]); rimmed('#fdf6e6', 1.5, 5.4, -13, 7, -7.6, 9.4, -13); line('#d8342e', 1.5, 7.2, -13, 7.2, -8.6); crown(C.trim, '#d8342e', 3, 13, -13); },
+  held() {}
 });
