@@ -173,7 +173,7 @@ class Hook extends Ent {
   box() { return this.home ? null : { x: this.x - 26, y: this.y - 26, w: 52, h: 52 }; }
   onHit(t, r) { this.home = 1; if (this.drag && r === 'hit') { this.got = 1; t.holdStill(SEIZED, 70); Sound.play('grab', this.x / 900); } }
   draw(c, x, y) {
-    const m = this.owner, x0 = m.rx + this.dir * 24, L = Math.abs(x - x0), d = this.dir; X = c;
+    const m = this.owner, x0 = m.rx + this.dir * 24, L = Math.abs(x - x0), d = this.dir; X = c; if (HOOKS[this.look]) return HOOKS[this.look](c, x, y, this, x0, L, d);
     if (this.look === 'chain') { glow(c, '#8a5aff', x, y, 46, 0.6); for (let i = 0; i * 13 < L; i++) { const q = x0 + d * i * 13, w = Math.sin(this.f * 0.6 + i * 0.7) * 5; oval('#6f6480', q, y + w, 8, i % 2 ? 3 : 5, 0); oval(INK, q, y + w, 4, i % 2 ? 1 : 2.2, 0, false); } facingX(c, x, y, d, 1.3, () => { poly('#c9c2dc', -8, -4, 4, -5, 14, -15, 22, -7, 15, -2, 16, 2, 22, 8, 13, 15, 4, 5, -8, 4); gem('#b07aff', 2, 0, 3); }); }
     else { const p = []; for (let i = 0; i <= 9; i++) p.push(lerp(x0, x, i / 9), y + Math.sin(i * 1.1 - this.f * 0.7) * 9 * Math.sin((i / 9) * Math.PI)); rope('#3f9a4a', 6, 8, p); facingX(c, x, y, d, 1.9, () => { const o = this.home ? 2 : 6; line('#ff5a72', 1, 10, 0, 18, -1); blob('#2f7a3a', -8, -5, 2, -8, 12, -5 - o * 0.5, 15, -1 - o * 0.3, 0, 1); blob('#3f9a4a', -8, 5, 2, 7, 11, 4 + o * 0.5, 13, 1 + o * 0.4, 0, 0); poly('#ffffff', 10, -2 - o * 0.4, 12, 3, 13, -1.6 - o * 0.4); dot('#ffe14a', 3, -4, 1.8); dot(INK, 3.6, -4, 0.8); }); }
   }
@@ -243,7 +243,7 @@ class Fall extends Ent {
   touch(t) { return hyp(t.x - this.x, t.cy - this.y) < this.r + 18; }
   data(t) { return Object.assign({ dir: sideOf(this, t) }, this.H); }
   draw(c, x, y) {
-    const t = this.f, r = this.r; X = c;
+    const t = this.f, r = this.r; X = c; if (FALLS[this.look]) return FALLS[this.look](c, x, y, this);
     if (this.look === 'sun') { glow(c, '#ff8a1e', x, y, r * 2.6, 0.9); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU + t * 0.02; leaf(i % 2 ? '#ff7a1e' : '#ffc42e', x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.86, a / D2R, r * (0.5 + 0.12 * Math.sin(t * 0.3 + i * 2)), 19); } ball('#ffb52e', x, y, r); X.globalAlpha = 0.8; for (let i = 0; i < 5; i++) arcLine('#ff7a1e', 7, x, y, r * (0.3 + i * 0.13), t * 0.05 + i * 1.7, t * 0.05 + i * 1.7 + 1.8); X.globalAlpha = 1; dot('#fff6c4', x - r * 0.2, y - r * 0.24, r * 0.36); return; }
     X.save(); X.translate(x, y); X.scale(r / 92, r / 92); blob('#7a6a5e', -104, 34, -70, 78, -20, 96, 34, 90, 82, 66, 104, 26, 60, 8, -60, 10); poly('#8f7d6e', -108, 36, -84, -18, -58, -34, -34, -84, -10, -56, 14, -112, 40, -58, 62, -40, 84, -8, 108, 30, 60, 46, 0, 38, -56, 48); flat('#c9b8a6', -34, -84, -40, -40, -62, 6, -56, -32); flat('#c9b8a6', 14, -112, 8, -60, -14, -4, -8, -54); flat('#5f5148', 40, -58, 44, -18, 70, 26, 62, -36); poly('#ffffff', 14, -112, 26, -86, 18, -90, 10, -82, 4, -90); poly('#ffffff', -34, -84, -26, -70, -34, -72, -42, -66);
     for (const [a, b, q] of [[-82, 22, 17], [-52, 34, 20], [-14, 28, 18], [26, 34, 21], [66, 26, 18], [92, 24, 12], [-32, -4, 12], [46, 0, 13]]) { dot(INK, a, b, q + 2.4); dot('#4f8f3a', a, b, q); dot('#7fc24e', a - 3, b - 4, q * 0.62); } for (const [a, b] of [[-60, 24], [-6, 20], [40, 26], [78, 18]]) glow(c, '#8fffd0', a, b, 16, 0.6 + 0.4 * Math.sin(t * 0.2 + a)); X.restore();

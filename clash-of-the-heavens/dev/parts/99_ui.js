@@ -56,13 +56,16 @@ function fillPowers(box, god, title) {
 }
 
 const UI = {
-  screen: 'title', arena: 0, thumbs: [], mode: 'cpu', level: 'medium', cursor: [0, 8], locked: [false, false], previews: [], entered: 0, covered: false, shown: 0,
+  screen: 'title', arena: 0, thumbs: [], mode: 'cpu', level: 'medium', cursor: [0, GODS.findIndex(g => g.side === EAST)], locked: [false, false], previews: [], blank: [], entered: 0, covered: false, shown: 0,
   init() {
     this.arena = whole(store.get('arena', 0), 0, ARENAS.length) ? store.get('arena', 0) : 0; this.level = LEVELS[store.get('level', 'medium')] ? store.get('level', 'medium') : 'medium';
-    const saved = store.get('picks', [0, 8]); if (Array.isArray(saved) && saved.length === 2 && saved.every(n => GODS[n])) this.cursor = saved.slice(); this.shown = this.cursor[0];
+    const saved = store.get('picks', []), was = Array.isArray(saved) ? saved.map(id => GODS.findIndex(g => g.id === id)) : []; if (was.length === 2 && was.every(n => n >= 0)) this.cursor = was; this.shown = this.cursor[0];
+    /* two blocks of portraits: side by side on a wide screen, one above the other on a tall one */
+    const many = Math.max(...[WEST, EAST].map(s => GODS.filter(g => g.side === s).length)), rows = many > 21 ? 4 : many > 8 ? 3 : 2, wide = Math.ceil(many / rows), nth = {}; document.querySelector('.cards').style.setProperty('--n', wide);
+    this.seat = GODS.map(g => { const k = nth[g.side] = (nth[g.side] || 0) + 1, x = (k - 1) % wide, y = Math.floor((k - 1) / wide), e = g.side === EAST; return { x: x + (e ? wide : 0), y, px: x, py: y + (e ? rows : 0) }; });
     GODS.forEach((god, i) => {
       const b = document.createElement('button'), cv = document.createElement('canvas'), n = document.createElement('span'), a = document.createElement('em'), c = document.createElement('em');
-      b.className = 'card'; b.style.setProperty('--c', god.color); b.setAttribute('aria-label', `${god.name}, ${god.role}`); n.textContent = god.name; a.textContent = 'P1'; c.textContent = 'P2';
+      b.className = 'card'; b.style.setProperty('--c', god.color); const at = this.seat[i]; for (const [k, v] of [['--x', at.x + 1 + (god.side === EAST ? 1 : 0)], ['--y', at.y + 1], ['--px', at.px + 1], ['--py', at.py + 1]]) b.style.setProperty(k, v); b.setAttribute('aria-label', `${god.name}, ${god.role}`); n.textContent = god.name; a.textContent = 'P1'; c.textContent = 'P2';
       b.append(cv, n, a, c); b.tabIndex = -1; b.addEventListener('click', () => this.clickCard(i)); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') this.hover(i); });
       document.querySelector('.cards').append(b);
     });
@@ -107,7 +110,7 @@ const UI = {
     this.previews = [0, 1].map(i => poser(i, GODS[this.cursor[i]], false, i ? 2000 : -2000)); this.show('select'); this.refresh();
   },
   back() { if (this.mode === 'online') { if (this.locked[Online.me]) this.unlock(Online.me); else { $('backBtn').focus({ preventScroll: true }); this.toast('Press Enter to leave the room.'); } } else if (this.locked[1]) this.unlock(1); else if (this.locked[0]) this.unlock(0); else this.toMenu(); },
-  begin(same) { const arena = same && G.cfg ? G.cfg.arena : this.pickArena(); Sound.play('go'); store.set('picks', this.cursor); this.show('game'); startMatch({ gods: this.cursor.map(i => GODS[i].id), cpu: [null, this.mode === 'cpu' ? this.level : null], practice: this.mode === 'cpu' && this.level === 'practice', arena }); },
+  begin(same) { const arena = same && G.cfg ? G.cfg.arena : this.pickArena(); Sound.play('go'); store.set('picks', this.cursor.map(i => GODS[i].id)); this.show('game'); startMatch({ gods: this.cursor.map(i => GODS[i].id), cpu: [null, this.mode === 'cpu' ? this.level : null], practice: this.mode === 'cpu' && this.level === 'practice', arena }); },
   /* Online the fight cannot stop, so the same sheet only covers it. */
   pause(yes) {
     if (this.screen !== 'game' || (yes && G.phase === 'over')) return; const net = Online.on; paused = yes && !net; this.covered = yes && net;
@@ -212,14 +215,14 @@ const UI = {
     const cam = { x: 0, y: -150, z: 0.9 }, d = Scene.D; Scene.D = 0.8; Scene.use(n - 1); Scene.D = d; c.scale(0.35, 0.35); Scene.drawBack(c, cam, 1280, 720); c.save(); c.translate(640, 360); c.scale(cam.z, cam.z); c.translate(0, 150); Scene.drawStage(c); c.restore(); Scene.drawFront(c, cam, 1280, 720); Object.assign(LIGHT, STUDIO); return cv;
   },
   altFor(i) { return i === 1 && this.cursor[0] === this.cursor[1]; },
-  lock(i) { if (this.locked[i]) return; this.locked[i] = true; if (this.mode === 'online' && i === Online.me) store.set('mine', this.cursor[i]); const f = this.previews[i]; f.alt = this.altFor(i); f.startAttack(f.god.moves.sideBig, -1); Sound.play('lock', i ? 0.6 : -0.6); this.refresh(); },
+  lock(i) { if (this.locked[i]) return; this.locked[i] = true; if (this.mode === 'online' && i === Online.me) store.set('mine', GODS[this.cursor[i]].id); const f = this.previews[i]; f.alt = this.altFor(i); f.startAttack(f.god.moves.sideBig, -1); Sound.play('lock', i ? 0.6 : -0.6); this.refresh(); },
   unlock(i) { if (!this.locked[i]) return; this.locked[i] = false; Sound.play('back'); this.refresh(); },
   clickCard(n) { Sound.unlock(); if (this.mode === 'online' && this.cursor[Online.me] !== n) this.unlock(Online.me); const i = this.active(); if (i < 0) return; this.setCursor(i, n, true); this.lock(i); },
   hover(n) { const i = this.active(); if (this.screen === 'select' && i >= 0 && performance.now() - this.entered > 250 && (this.mode === 'cpu' || i === 0)) this.setCursor(i, n); },
   random() { const i = this.active(); if (i < 0) { if (this.mode === 'online') this.locked[Online.me] = false; else this.locked = [false, false]; this.refresh(); return this.random(); } this.setCursor(i, Math.floor(rnd(GODS.length)), true); this.lock(i); },
   moveCursor(i, a) {
-    const c = this.cursor[i], N = GODS.length, top = this.cards[0].offsetTop, cols = Math.max(1, this.cards.filter(b => b.offsetTop === top).length);
-    this.setCursor(i, a === 'left' ? (c + N - 1) % N : a === 'right' ? (c + 1) % N : (c + (a === 'up' ? N - cols : cols)) % N);
+    const tall = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)').matches, [X, Y] = tall ? ['px', 'py'] : ['x', 'y'], at = this.seat[this.cursor[i]], across = a === 'left' || a === 'right', d = a === 'left' || a === 'up' ? -1 : 1, [k, o] = across ? [X, Y] : [Y, X];
+    const line = this.seat.map((s, n) => [s[k], n, s[o]]).filter(s => s[2] === at[o]).sort((p, q) => p[0] - q[0]), n = line.findIndex(s => s[1] === this.cursor[i]); this.setCursor(i, line[(n + d + line.length) % line.length][1]);
   },
   selectKey(code, repeat) {
     if (code === 'Escape') return this.back(); if (code === 'KeyE') { if (!repeat) this.nextArena(); return; }
@@ -256,6 +259,7 @@ const UI = {
     c.fillStyle = '#140a1a'; c.fillRect(0, 0, w, bar); c.fillRect(0, h - bar, w, bar);
   },
   drawSelect() {
+    if (this.blank.length) this.portraits(3);
     this.tile();
     all('.pick').forEach((el, i) => {
       const cv = el.firstElementChild, w = el.clientWidth, h = el.clientHeight, d = Math.min(2, window.devicePixelRatio || 1), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -266,13 +270,18 @@ const UI = {
       c.save(); c.translate(x, base); c.scale(s, s); c.translate(-f.homeX, 0); drawParts(c, true); drawFighter(c, f, 1); drawSwipes(c); drawParts(c, false); c.restore();
     });
   },
-  /* Pictures that only change with the window: the sixteen portraits, the four menu panels, the emblem. */
+  /* Pictures that only change with the window: the portraits (a few at a time), the four menu panels, the emblem. */
   paint() {
-    if (this.screen === 'select') this.cards.forEach((el, i) => {
-      const q = sheetOf(el.firstElementChild), g = GODS[i]; if (!q) return; const { c, w, h } = q, s = Math.min(w / 60, h / 52) * (g.tall || 1), dark = g.evil; c.fillStyle = dark ? dk(g.color, 0.5) : g.color; c.fillRect(0, 0, w, h); rays(c, w / 2, h * 0.55, w * 1.3, 12, dark ? rgba(g.fx[2], 0.42) : rgba('#ffffff', 0.18));
+    if (this.screen === 'select') { this.blank = this.cards.map((el, i) => i); this.portraits(6); }
+    if (this.screen === 'menu') this.panels();
+  },
+  portraits(n) {
+    while (n > 0 && this.blank.length) {
+      const i = this.blank.shift(), q = sheetOf(this.cards[i].firstElementChild), g = GODS[i]; if (!q) continue; n--; const { c, w, h } = q, s = Math.min(w / 60, h / 52) * (g.tall || 1), dark = g.evil; c.fillStyle = dark ? dk(g.color, 0.5) : g.color; c.fillRect(0, 0, w, h); rays(c, w / 2, h * 0.55, w * 1.3, 12, dark ? rgba(g.fx[2], 0.42) : rgba('#ffffff', 0.18));
       const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, dark ? 'rgba(10,2,16,.5)' : 'rgba(255,255,255,.16)'); v.addColorStop(1, dark ? rgba(g.fx[1], 0.3) : 'rgba(0,0,0,.16)'); c.fillStyle = v; c.fillRect(0, 0, w, h); drawBust(c, g, false, w * 0.48, h * 0.5, s / g.scale);
-    });
-    if (this.screen !== 'menu') return;
+    }
+  },
+  panels() {
     const art = {
       goLocal: (c, w, h) => { figure(c, 'kali', w * 0.79, h * 1.06, h * 0.9, -1, 'flurry', { wind: true }); figure(c, 'zeus', w * 0.4, h * 1.24, h * 1.12, 1, 'slashDown'); },
       goCpu: (c, w, h) => { figure(c, 'mahishasura', w * 0.78, h * 1.26, h * 1.02, -1, 'slashSide'); figure(c, 'hades', w * 0.38, h * 1.42, h * 1.2, 1, 'slashSide'); },
@@ -392,5 +401,5 @@ function loop(now) {
 }
 if (matchMedia('(hover: none) and (pointer: coarse)').matches) document.body.classList.add('touch');
 UI.init();
-if (document.fonts && document.fonts.load) Promise.all(['900 40px Cinzel', '700 40px Teko', '700 40px Native'].map((f, i) => document.fonts.load(f, i === 2 ? 'शΖ' : 'A'))).then(() => { portraits.clear(); UI.dirty = true; UI.sync(); }).catch(() => {});
+if (document.fonts && document.fonts.load) Promise.all(['900 40px Cinzel', '700 40px Teko', '700 40px Native'].map((f, i) => document.fonts.load(f, i === 2 ? GODS.map(g => g.native).join('') : 'A'))).then(() => { portraits.clear(); UI.dirty = true; UI.sync(); }).catch(() => {});
 requestAnimationFrame(t => { lastTime = t; loop(t); });

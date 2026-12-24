@@ -7,6 +7,19 @@ const ctx = canvas.getContext('2d', { alpha: false });
 let paused = false;
 
 /* Each god sheds its own aura, even while standing still. */
+const AURA = {
+  volt: (n, x, y, f, far, a, b, c) => { if (n % 14 === 0) far({ kind: 'volt', x: x + rnd(-16, 16), y: y + rnd(-34, 30), x2: rnd(-34, 34), y2: rnd(-34, 20), life: 7, size: 1.5, cols: [a, c], drag: 1 }); },
+  rune: (n, x, y, f, far, a, b, c) => { if (n % 13 === 0) far({ kind: 'glow', x: x + rnd(-34, 34), y: f.y - rnd(0, 90), vy: -0.7, life: 40, size: rnd(3, 6), col: b, a: 0.9 }); },
+  smoke: (n, x, y, f, far, a, b, c) => { if (n % 9 === 0) far({ kind: 'puff', x: x + rnd(-24, 24), y: f.y - rnd(0, 20), vy: -0.8, vx: rnd(-0.4, 0.4), life: 34, size: rnd(5, 11), col: c, a: 0.4 }); if (n % 12 === 0) far({ kind: 'glow', x: x + rnd(-28, 28), y: f.y - rnd(0, 70), vy: -1.2, life: 28, size: rnd(4, 7), col: b, grow: -0.1 }); },
+  star: (n, x, y, f, far, a, b, c) => { if (n % 10 === 0) far({ kind: 'glow', x: x + rnd(-38, 38), y: f.y - rnd(0, 100), vy: 0.3, life: 38, size: rnd(2.4, 5.4), col: n % 20 ? a : b }); },
+  feather: (n, x, y, f, far, a, b, c) => { if (n % 13 === 0) far({ kind: 'leaf', x: x + rnd(-34, 34), y: f.y - rnd(30, 100), vy: 0.7, vx: rnd(-0.8, 0.8), life: 44, size: rnd(3, 5.4), rot: rnd(TAU), vr: 0.07, col: pick([a, b]) }); },
+  petal: (n, x, y, f, far, a, b, c) => { if (n % 11 === 0) far({ kind: 'leaf', x: x + rnd(-38, 38), y: f.y - rnd(40, 115), vy: 0.6, vx: rnd(-0.7, 0.7), life: 50, size: rnd(3, 5.4), rot: rnd(TAU), vr: 0.06, col: pick([b, c]) }); },
+  ember: (n, x, y, f, far, a, b, c) => { if (n % 6 === 0) far({ kind: 'glow', x: x + rnd(-28, 28), y: f.y - rnd(0, 90), vy: -1.5, vx: rnd(-0.5, 0.5), life: 28, size: rnd(5, 10), col: pick([b, c]), grow: -0.14 }); },
+  gale: (n, x, y, f, far, a, b, c) => { if (n % 9 === 0) far({ kind: 'drop', x: x - f.dir * 30, y: y + rnd(-44, 44), vx: f.dir * rnd(2, 4), vy: rnd(-0.6, 0.2), g: 0.02, life: 26, size: rnd(1.6, 3.6), col: pick([a, b]) }); },
+  sand: (n, x, y, f, far, a, b, c) => { if (n % 8 === 0) far({ kind: 'puff', x: x + rnd(-32, 32), y: f.y - rnd(0, 26), vx: rnd(-0.9, 0.9), vy: -0.4, life: 30, size: rnd(3, 7), col: pick([a, b]), a: 0.42 }); },
+  snow: (n, x, y, f, far, a, b, c) => { if (n % 8 === 0) far({ kind: 'glow', x: x + rnd(-40, 40), y: f.y - rnd(40, 120), vy: 0.8, vx: rnd(-0.5, 0.5), life: 46, size: rnd(2.4, 5), col: pick([a, b]) }); },
+  shade: (n, x, y, f, far, a, b, c) => { if (n % 6 === 0) far({ kind: 'puff', x: x + rnd(-28, 28), y: f.y - rnd(0, 40), vy: -1, vx: rnd(-0.4, 0.4), life: 36, size: rnd(6, 12), col: '#1c1226', a: 0.5 }); if (n % 11 === 0) far({ kind: 'glow', x: x + rnd(-30, 30), y: f.y - rnd(0, 80), vy: -1.1, life: 30, size: rnd(4, 8), col: b, grow: -0.12 }); }
+};
 function shedAura(f) {
   const n = f.clock, id = f.god.id, x = f.x, y = f.cy, [a, b, c] = f.god.fx, far = (o) => FX.add(Object.assign({ back: true }, o));
   if (id === 'zeus' && n % 15 === 0) far({ kind: 'volt', x: x + rnd(-14, 14), y: y + rnd(-34, 30), x2: rnd(-34, 34), y2: rnd(-34, 20), life: 7, size: 1.5, cols: [a, c], drag: 1 });
@@ -25,6 +38,7 @@ function shedAura(f) {
   else if (id === 'ravana' && n % 5 === 0) far({ kind: 'glow', x: x + rnd(-34, 34), y: f.y - rnd(0, 90), vy: -1.3, life: 28, size: rnd(5, 11), col: pick([b, c]), grow: -0.16 });
   else if (id === 'mahishasura') { if (n % 8 === 0) far({ kind: 'puff', x: x + rnd(-28, 28), y: f.y - rnd(0, 16), vy: -0.8, life: 30, size: rnd(6, 11), col: '#2c1a16', a: 0.55 }); if (n % 10 === 0) far({ kind: 'glow', x: x + rnd(-28, 28), y: f.y - rnd(0, 80), vy: -1.6, life: 26, size: rnd(4, 8), col: b, grow: -0.12 }); }
   else if (id === 'indra') { if (n % 16 === 0) far({ kind: 'volt', x: x + rnd(-14, 14), y: y + rnd(-34, 20), x2: rnd(-34, 34), y2: rnd(-34, 20), life: 7, size: 1.4, cols: [a, b], drag: 1 }); if (n % 10 === 0) far({ kind: 'puff', x: x + rnd(-26, 26), y: f.y - 2, vx: rnd(-0.6, 0.6), vy: -0.2, life: 30, size: rnd(5, 9), col: '#dfeaf6', a: 0.6 }); }
+  else if (f.god.aura) AURA[f.god.aura](n, x, y, f, far, a, b, c);
   /* the other side of a god burns red, or shines */
   if (f.form && n % 3 === 0) far({ kind: 'glow', x: x + rnd(-26, 26), y: f.y - rnd(0, 90), vy: f.dark ? -2.6 : -1, vx: rnd(-0.5, 0.5), life: 24, size: rnd(7, 15), col: f.dark ? pick(['#ff2a2e', '#8a0f3a']) : pick(['#fff3c4', '#8fe6ff']), grow: -0.3 });
   if (f.ult >= 100 && n % 4 === 0) { const q = n * 0.16; for (const s of [0, Math.PI]) FX.add({ kind: 'glow', x: x + Math.cos(q + s) * 38, y: y + 20 - ((n * 1.4) % 70), life: 14, size: 9, col: b, grow: -0.5 }); }

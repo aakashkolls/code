@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
     const more = () => [G.shake, G.cam.x, G.cam.y, G.cam.z, ...G.f.flatMap(f => [f.sway, f.spinR, f.sq, f.runPh, f.stats.dealt, f.stats.best, f.stats.kos, f.chain, f.comboI, f.ledgeN, f.seen.size, f.ghosts.length, f.lastHit ? f.lastHit.t * 2 + f.lastHit.by.idx : -1]), ...G.ents.flatMap(e => [e.seen.size, e.owner.idx, e.group ? e.group.n : -1])].join();
     let arena = 0; const begin = (gods, me, delay) => { startMatch({ gods, cpu: [null, null], arena }); G.f.forEach((f, i) => { f.clock = i * 7; }); Online.on = Online.live = true; Online.me = me; Roll.start(me, delay); };
     const N = 60 * 40; let pair = 0;
-    const t9 = performance.now(); for (let i = 0; i < 16; i++) for (let j = i; j < 16; j++) { if ((pair++ * 37) % 136 % st !== si || performance.now() - t9 > 55000) continue; const gods = [GODS[i].id, GODS[j].id]; arena = (out.fights + si) % ARENAS.length;
+    const t9 = performance.now(); const all = []; for (let i = 0; i < GODS.length; i++) for (let j = i; j < GODS.length; j++) all.push([i, j]); const from = Math.floor(Math.random() * all.length); for (let k = 0; k < all.length; k++) { const [i, j] = all[(from + k * 211) % all.length]; if ((pair++) % st !== si || performance.now() - t9 > 55000) continue; const gods = [GODS[i].id, GODS[j].id]; arena = (out.fights + si) % ARENAS.length;
       /* the reference fight: CPU brains press the buttons, nothing arrives late */
       begin(gods, 0, 0); const keys0 = G.f.map(f => Object.keys(f).sort().join()), shadow = [new Pad(), new Pad()], brains = [0, 1].map(k => new Brain(G.f[k], G.f[1 - k], 'hard')), script = [[], []], marks = []; const real = pads.slice();
       for (let n = 0; n < N && !(G.phase === 'over' && G.pt > 100); n++) {

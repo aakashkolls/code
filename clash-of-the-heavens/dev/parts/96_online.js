@@ -4,7 +4,7 @@
    once; the rival is guessed to keep holding theirs. When the real buttons arrive and the guess was
    wrong, the match jumps back to that frame and replays up to now before the next picture is drawn.
    ========================================================================== */
-const PROTOCOL = 3;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
+const PROTOCOL = 4;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
 const AHEAD = 15;     /* frames a computer may run on guesses before it has to wait */
 const RING = AHEAD + 2;
 const STATE = ['t', 'frame', 'freeze', 'shake', 'slow', 'phase', 'pt', 'winner', 'boltFlash', 'sudden', 'cut', 'cutI'];
@@ -246,7 +246,7 @@ function netLink(code, host, taken) {
       else { let best = null; for (const r of relays) if (fresh(r, now, 4000) && (!best || r.lag < best.lag)) best = r; if (best && (lead === direct || !fresh(lead, now, 4000) || best.lag < lead.lag - 20)) lead = best; }
       for (const r of routes) {
         if (!r.ready() || now - r.sent < (r === direct ? 0 : r === lead || lost ? (Online.live ? 45 : 90) : 1000)) continue;
-        if (Online.state === 'wait' && r !== direct && now - r.seen > 5000 && !m.x) continue;   /* an empty room stays silent until somebody knocks */
+        if (Online.state === 'wait' && r !== direct && now - r.seen > 5000 && !m.x && !(Online.back && now - Online.since < 60000)) continue;   /* an empty room stays silent until somebody knocks */
         r.sent = now; r.send(m);
       }
     },
@@ -299,8 +299,8 @@ const Online = {
   async start(host, code, o = {}) {
     if (this.state !== 'off') return;
     const id = (this.id = uid()); this.state = host ? 'wait' : 'join'; this.host = host; this.me = host ? 0 : 1; this.code = code || uid(4, 'BCDFGHJKLMNPQRSTVWXZ');
-    this.back = o.back || ''; this.openAt = o.open ? 7000 + Math.random() * 6000 : 0; if (!this.who) this.who = this.tab(); if (!this.back) { this.rival = ''; this.score = [0, 0]; } if (host) this.save();
-    const last = store.get('mine', -1); if (GODS[last]) UI.cursor[this.me] = last;
+    this.back = o.back || ''; if (!this.who) this.who = this.tab(); this.openAt = o.open ? (this.who < this.rival ? 3000 : 6000) + Math.random() * 1500 : 0; if (!this.back) { this.rival = ''; this.score = [0, 0]; } if (host) this.save();
+    const last = GODS.findIndex(g => g.id === store.get('mine', '')); if (last >= 0) UI.cursor[this.me] = last;
     this.mate = ''; this.them = null; this.stage = { n: 0, kind: '' }; this.wish = ''; this.ping = 0; this.ahead = null; this.echo = this.echoAt = 0; this.sentAt = 0; this.bad = false; this.since = performance.now(); this.letGo(); UI.lobby();
     await this.scout(); if (this.id !== id || this.state === 'off') return;
     this.since = performance.now();
@@ -356,7 +356,10 @@ const Online = {
     return m;
   },
   hear(raw, now) {
-    const m = readMessage(raw); if (!m || m.k !== this.code || (m.r === 'h') === this.host) return;
+    const m = readMessage(raw); if (!m || m.k !== this.code) return;
+    /* both came back at once and both opened the room: one of them steps back */
+    if (this.host && m.r === 'h' && this.state === 'wait' && this.back && m.u === this.rival && this.who > m.u) return this.reopen(this.back, false, true);
+    if ((m.r === 'h') === this.host) return;
     if (m.v !== PROTOCOL) { if (!this.mate) this.quit('version'); return; }
     /* pairing: the guest answers the host by name, the host answers the first guest, later guests find the room full */
     if (!this.mate) { if (this.host ? m.to !== this.id : m.to && m.to !== this.id) { if (!this.host && !(this.back && now - this.since < 25000)) this.quit('full'); return; } this.mate = m.id; this.echo = this.sentAt = 0; }

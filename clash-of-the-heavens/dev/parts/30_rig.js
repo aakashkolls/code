@@ -240,14 +240,14 @@ function fist(col, h, deg, k) {
     X.beginPath(); addCapsule([-1.4, -2.7], 1.7, [3, -1.1], 1.45); X.lineWidth = OW * 1.7; X.strokeStyle = d; X.stroke(); X.fillStyle = col; X.fill();
   });
 }
-function arm(J, B, side, skin, o = {}) {
+function arm(J, B, side, skin, o = {}, hand = skin) {
   const s = J['s' + side], e = J['e' + side], h = J['h' + side], k = B.bulk * 0.9, far = side === 'B', shade = c => (far ? shadeOf(c) : c), col = shade(skin);
   if (!far) shadeOn([s, e, h], 3.6 * k);
   limb(col, s, 5.6 * k, e, 3.7 * k, h, 3 * k, [5.8 * k, 0.6, 5 * k, 0.6]);
   if (!FLATART && B.bulk > 0.94) { const d = shadeOf(col); frame(s, Math.atan2(e[1] - s[1], e[0] - s[0]), () => { const L = Math.hypot(e[0] - s[0], e[1] - s[1]); crease(d, 1, 1.3, L * 0.3, -4.2 * k, L * 0.52, -1.6 * k, L * 0.4, 1.6 * k); }); }
   if (o.band) band(shade(o.band), s, e, 0.42, 0.66, 5.9 * k);
   if (o.cuff) band(shade(o.cuff), e, h, o.cuff0 || 0.26, 0.9, 5 * k);
-  fist(shade(o.glove || skin), h, J.P ? (far ? J.P.b1 + J.P.b2 : J.P.a1 + J.P.a2) : 90, 0.42 + k * 0.62);
+  fist(shade(o.glove || hand), h, J.P ? (far ? J.P.b1 + J.P.b2 : J.P.a1 + J.P.a2) : 90, 0.42 + k * 0.62);
 }
 function leg(J, B, side, skin, o = {}) {
   const h = J['h' + side], n = J['n' + side], f = J['f' + side], k = B.bulk * 0.9, far = side === 'K', shade = c => (far ? shadeOf(c) : c), col = shade(skin);

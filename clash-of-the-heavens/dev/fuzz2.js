@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const r = await p.evaluate(([si, secs]) => {
     UI.tick = () => {}; UI.results = () => {}; Sound.play = () => {}; Sound.music = () => {}; const issues = {}, note = (k, m) => { issues[k] = issues[k] || { n: 0, m }; issues[k].n++; }, seen = {}; let steps = 0, games = 0; const end = performance.now() + secs * 1000, limit = { special: 420, attack: 130, hit: 400, roll: 60, spot: 60, dodge: 60, land: 40, climb: 40, ledge: 330, dizzy: 260, halo: 330, dead: 120, shield: 700, squat: 6, grab: 40, hold: 170, held: 240, toss: 40, turn: 40, bound: 250 };
     let gi = si * 7; while (performance.now() < end) {
-      const a = GODS[gi % 16].id, c = GODS[(gi * 3 + 1 + Math.floor(gi / 16)) % 16].id; gi++; startMatch({ gods: [a, c], cpu: [null, null], arena: games % ARENAS.length }); games++; const mash = pick([0.05, 0.12, 0.3]), run = [0, 0], last = ['', ''];
+      const a = GODS[gi % GODS.length].id, c = GODS[(gi * 3 + 1 + Math.floor(gi / GODS.length)) % GODS.length].id; gi++; startMatch({ gods: [a, c], cpu: [null, null], arena: games % ARENAS.length }); games++; const mash = pick([0.05, 0.12, 0.3]), run = [0, 0], last = ['', ''];
       for (let i = 0; i < 9000 && performance.now() < end; i++) {
         for (const q of pads) for (const k of ACTIONS) { if (Math.random() < mash * 0.35) q.press(k); else if (q.h[k] && Math.random() < 0.12) q.release(k); }
         if (Math.random() < 0.0004) pads[0].reset(); if (Math.random() < 0.0015) pick(G.f).ult = 100;

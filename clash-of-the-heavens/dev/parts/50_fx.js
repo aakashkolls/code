@@ -68,7 +68,8 @@ const FX = {
   },
   land(x, y, hard) { this.puffs(x - 8, y, hard ? 6 : 3, { dir: -1, size: hard ? 1.2 : 0.8 }); this.puffs(x + 8, y, hard ? 6 : 3, { dir: 1, size: hard ? 1.2 : 0.8 }); }
 };
-const ELEMENT = { zeus: 'volt', poseidon: 'water', hades: 'fire', ares: 'steel', athena: 'light', shiva: 'fire', vishnu: 'gold', kali: 'light', hanuman: 'gold', indra: 'volt', apollo: 'fire', medusa: 'venom', kronos: 'gold', ganesha: 'gold', ravana: 'light', mahishasura: 'fire' };
+const ELEMENT = { zeus: 'volt', poseidon: 'water', hades: 'fire', ares: 'steel', athena: 'light', shiva: 'fire', vishnu: 'gold', kali: 'light', hanuman: 'gold', indra: 'volt', apollo: 'fire', medusa: 'venom', kronos: 'gold', ganesha: 'gold', ravana: 'light', mahishasura: 'fire',
+  thor: 'volt', odin: 'light', loki: 'venom', artemis: 'light', hermes: 'gold', amaterasu: 'fire', susanoo: 'water', raijin: 'volt', anubis: 'gold', ra: 'fire' };
 
 function drawParts(c, back) {
   const was = X; X = c;

@@ -1,5 +1,5 @@
 /* ============================================================================
-   6. THE SIXTEEN GODS: palettes, costumes, weapons and hair, all drawn in code
+   6. THE GODS: palettes, costumes, weapons and hair, all drawn in code
    ========================================================================== */
 const GOLD = '#f4bf3f', GOLD_D = '#b77a1f', STEEL = '#dde6ee';
 
@@ -592,7 +592,7 @@ const LOOK = {
 function claws(p, deg, col) { along(p, deg, () => { for (const y of [-3.4, 0, 3.4]) poly(col, 2.4, y - 1.2, 10.4, y * 1.35 - 0.6, 2.4, y + 1.2); }); }
 
 /* What each palette entry is made of. */
-const MADE_OF = { skin: 's', face: 's', ear: 's', snake: 's', snake2: 's', scale: 's', hair: 'h', hair2: 'h', hide: 'h', crest: 'h', trim: 'm', armor: 'm', armorL: 'm', armor2: 'm', bronze: 'm', bronzeL: 'm', horn: 'b', tusk: 'b', bead: 'b', coral: 'b' };
+const MADE_OF = { skin: 's', face: 's', ear: 's', snake: 's', snake2: 's', scale: 's', hair: 'h', hair2: 'h', hide: 'h', crest: 'h', fur: 'h', feather: 'h', trim: 'm', armor: 'm', armorL: 'm', armor2: 'm', bronze: 'm', bronzeL: 'm', horn: 'b', tusk: 'b', bead: 'b', coral: 'b' };
 for (const c of [STEEL, '#2fb0c2', '#c9d3e2', '#c9d6e8', '#d9d2f0', '#4d4658', '#514a60', '#3a3444', '#d9a441', '#c98a2c', '#c9a04a', '#e0a94f', '#5c4a50']) KIND.set(c, 'm');
 const palettes = {};
 let WRATH = '';   /* colour of the burning eyes while a switched god is drawn */
@@ -623,8 +623,9 @@ function spanOf(god, J, P, o) {
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const add = (x, y, r) => { a = Math.min(a, x - r); b = Math.min(b, y - r); c = Math.max(c, x + r); d = Math.max(d, y + r); }, sw = o.sway || 0, up = o.lift || 0, h = J.head, s = SPAN[god.id], g = REACH[god.id], n = 80;
   for (const k of ['hL', 'hK', 'nL', 'nK', 'eA', 'eB', 'sA', 'sB']) add(J[k][0], J[k][1], 21); for (const k of ['fL', 'fK', 'hA', 'hB']) add(J[k][0], J[k][1], 18); add(J.hip[0], J.hip[1] + 26, 16 + Math.abs(sw) * 22);
   add(h[0] - s[0], h[1] - s[1], 0); add(h[0] + s[2], h[1] + s[3], 0); const w = (90 - P.w) * D2R, v = (90 - P.v) * D2R, x = Math.cos(w), y = Math.sin(w); add(J.hA[0] - x * g[0], J.hA[1] - y * g[0], g[2]); add(J.hA[0] + x * g[1], J.hA[1] + y * g[1], g[2]);
-  if (god.id === 'ares') { add(J.hB[0] + Math.cos(v) * 40, J.hB[1] + Math.sin(v) * 40, 12); add(J.hB[0] - Math.cos(v) * 14, J.hB[1] - Math.sin(v) * 14, 6); } else add(J.hB[0], J.hB[1], 27);
+  if (DUAL[god.id]) { const l = DUAL[god.id]; add(J.hB[0], J.hB[1], 20); add(J.hB[0] + Math.cos(v) * l, J.hB[1] + Math.sin(v) * l, l > 44 ? 20 : 12); add(J.hB[0] - Math.cos(v) * 14, J.hB[1] - Math.sin(v) * 14, 6); } else add(J.hB[0], J.hB[1], 27);
   add(J.sA[0] - (sw * 0.92 + 0.1) * n, J.neck[1] + n * (1 - Math.min(0.75, Math.abs(sw) * 0.42)) - up * n * 0.85, 40); if (god.id === 'kali' || god.id === 'vishnu' || god.id === 'ganesha') { add(J.sA[0] - 36, J.sA[1] - 48, 16); add(J.sB[0] + 36, J.sB[1] - (god.id === 'kali' ? 112 : 48), 16); }
+  if (ROUND[god.id]) add(J.neck[0], J.neck[1], ROUND[god.id]);
   if (TAIL[god.id]) { const q = TAIL[god.id]; add(J.hip[0] + q[0] - sw * 24, J.hip[1] + q[1], q[2]); add(J.hip[0] + q[0] * 0.8, J.hip[1] - up * 60, q[2] + Math.abs(sw) * 24); } return [a, b, c, d];
 }
 /* Fighters keep their last sheet, so a screen that refreshes faster than the game runs does not paint them twice. */
@@ -663,17 +664,17 @@ function paintGod(ctx, god, P, o) {
   if (P.r) { X.translate(0, -44); X.rotate(P.r * D2R); X.translate(0, 44); }
   const armOpt = L.arm || {}, legOpt = L.leg || {};
   L.back(J, C);
-  L.held(J, C, 'B'); arm(J, B, 'B', C.skin, armOpt); if (L.pauldron) { shadeOn([J.sB], 6 * B.bulk, 0.5); L.pauldron(J, C, 'B'); }
+  L.held(J, C, 'B'); arm(J, B, 'B', C.sleeve || C.skin, armOpt, C.skin); if (L.pauldron) { shadeOn([J.sB], 6 * B.bulk, 0.5); L.pauldron(J, C, 'B'); }
   if (L.over) L.over(J, C);
   shadeOn([mid(J.neck, J.hip, 0.2), J.hip], B.sh * 0.9, 0.5);
-  leg(J, B, 'K', C.skin, legOpt); leg(J, B, 'L', C.skin, legOpt);
+  leg(J, B, 'K', C.legs || C.skin, legOpt); leg(J, B, 'L', C.legs || C.skin, legOpt);
   frame(J.hip, J.lean, () => L.torso(J, C, B));
   shadeOn([J.neck], 4.4, 0.6); limb(deep(C.skin, 0.9), mid(J.neck, J.hip, 0.06), 4 * B.bulk, mid(J.neck, J.head, 0.66), 3.7 * Math.sqrt(B.bulk));
   L.skirt(J, C, B);
   shadeOn([[J.head[0], J.head[1] + 3]], 8.4 * hk, 0.8); frame(J.head, J.headRot, () => { X.scale(hk, hk); L.head(J, C); if ((MOOD === 'cry' || MOOD === 'pain') && L.maw !== false) maw(...(L.maw || [6.6, 8.8, 1])); });
   if (!o.empty) shadeOn([seg(J.hA, P.w, -34), seg(J.hA, P.w, 44)], 1.8, 0.5); L.held(J, C, 'A');
   if (L.mid) L.mid(J, C);
-  arm(J, B, 'A', C.skin, armOpt); if (L.pauldron) { shadeOn([J.sA], 6.6 * B.bulk, 0.6); L.pauldron(J, C, 'A'); }
+  arm(J, B, 'A', C.sleeve || C.skin, armOpt, C.skin); if (L.pauldron) { shadeOn([J.sA], 6.6 * B.bulk, 0.6); L.pauldron(J, C, 'A'); }
   X.restore();
   X = was; CEL = wasCel; LAMP = wasLamp; OW = wasLine; WRATH = MOOD = ''; TURN = 0; FLIP = 1;
   return J;
