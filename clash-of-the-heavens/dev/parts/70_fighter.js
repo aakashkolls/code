@@ -6,6 +6,8 @@ const STOCKS = 3, MOST = 5;
 /* Chance that decides something in the match. Unlike rnd, which also feeds the sparks, it is the same on both computers of an online match. */
 const luck = (a, b, salt = 0) => a + seeded(Math.imul(G.seed + salt * 977, 2654435) + G.t)() * (b - a);
 /* Everything about the running match. */
+/* How long the picture before an ultimate stays. */
+const cutTime = f => (f.god.special ? 86 : 46);
 const G = { on: false, f: [], ents: [], cpu: [], t: 0, frame: 0, freeze: 0, shake: 0, slow: 1, phase: 'off', pt: 0, cam: { x: 0, y: -130, z: 1 }, focus: null, cut: 0, cutI: 0 };
 let atkSerial = 1;
 
@@ -362,7 +364,7 @@ class Fighter {
     if (!this.ready(slot)) { this.dud(); return false; }
     const S = KIT[this.god.id][slot]; if (this.pad.x) this.dir = this.pad.x;
     this.enter('special'); this.slot = slot; this.sp = { x: this.x }; this.spLen = S.len; this.atkId = atkSerial++; this.seen.clear(); this.jumping = false; this.fast = false; this.veil = 0;
-    if (slot === 4) { this.ult = 0; this.ultT = 260; G.cut = 46; G.cutI = this.idx; G.freeze = 46; G.shake = Math.max(G.shake, 6); this.inv = 60; Sound.play('ultimate', this.pan); }
+    if (slot === 4) { this.ult = 0; this.ultT = 260; G.cut = G.freeze = cutTime(this); G.cutI = this.idx; G.shake = Math.max(G.shake, 6); this.inv = 60; Sound.play('ultimate', this.pan); }
     else this['c' + slot] = S.cd;
     if (slot === 2) this.rose = true;
     if (!this.ground) { this.gravK = S.gravK === undefined ? 0.4 : S.gravK; if (!this.lifted) { this.lifted = true; this.vy = Math.min(this.vy, 0) * 0.3 - (S.lift === undefined ? 4 : S.lift); } }
