@@ -56,16 +56,16 @@ function fillPowers(box, god, title) {
 }
 
 const UI = {
-  screen: 'title', arena: 0, lives: STOCKS, items: true, thumbs: [], mode: 'cpu', level: 'medium', cursor: [0, GODS.findIndex(g => g.side === EAST)], locked: [false, false], previews: [], blank: [], entered: 0, covered: false, shown: 0,
+  screen: 'title', arena: 0, lives: STOCKS, items: true, thumbs: [], mode: 'cpu', level: 'medium', cursor: [0, GODS.findIndex(g => g.side === EAST)], locked: [false, false], lane: [{}, {}], previews: [], blank: [], entered: 0, covered: false, shown: 0,
   init() {
     this.arena = whole(store.get('arena', 0), 0, ARENAS.length) ? store.get('arena', 0) : 0; this.lives = whole(store.get('lives', STOCKS), 1, MOST) ? store.get('lives', STOCKS) : STOCKS; this.items = store.get('items', true) !== false; this.level = LEVELS[store.get('level', 'medium')] ? store.get('level', 'medium') : 'medium';
     const saved = store.get('picks', []), was = Array.isArray(saved) ? saved.map(id => GODS.findIndex(g => g.id === id)) : []; if (was.length === 2 && was.every(n => n >= 0)) this.cursor = was; this.shown = this.cursor[0];
     /* two blocks of portraits: side by side on a wide screen, one above the other on a tall one */
     const many = Math.max(...[WEST, EAST].map(s => GODS.filter(g => g.side === s).length)), rows = many > 21 ? 4 : many > 8 ? 3 : 2, wide = Math.ceil(many / rows), nth = {}; document.querySelector('.cards').style.setProperty('--n', wide);
-    this.seat = GODS.map(g => { const k = nth[g.side] = (nth[g.side] || 0) + 1, x = (k - 1) % wide, y = Math.floor((k - 1) / wide), e = g.side === EAST; return { x: x + (e ? wide : 0), y, px: x, py: y + (e ? rows : 0) }; });
+    this.seat = GODS.map(g => { const k = nth[g.side] = (nth[g.side] || 0) + 1, x = (k - 1) % wide, y = Math.floor((k - 1) / wide), e = g.side === EAST; return g.special ? { x: wide, px: undefined, py: rows } : { x: x + (e ? wide + 1 : 0), y, px: x, py: y + (e ? rows + 1 : 0) }; }); document.querySelector('.cards').style.setProperty('--rows', rows);
     GODS.forEach((god, i) => {
       const b = document.createElement('button'), cv = document.createElement('canvas'), n = document.createElement('span'), a = document.createElement('em'), c = document.createElement('em');
-      b.className = 'card'; b.style.setProperty('--c', god.color); const at = this.seat[i]; for (const [k, v] of [['--x', at.x + 1 + (god.side === EAST ? 1 : 0)], ['--y', at.y + 1], ['--px', at.px + 1], ['--py', at.py + 1]]) b.style.setProperty(k, v); b.setAttribute('aria-label', `${god.name}, ${god.role}`); n.textContent = god.name; a.textContent = 'P1'; c.textContent = 'P2';
+      b.className = god.special ? 'card guest' : 'card'; b.style.setProperty('--c', god.color); const at = this.seat[i]; for (const [k, v] of [['--x', at.x + 1], ['--y', (at.y || 0) + 1], ['--px', (at.px || 0) + 1], ['--py', at.py + 1]]) b.style.setProperty(k, v); b.setAttribute('aria-label', `${god.name}, ${god.role}`); n.textContent = god.name; a.textContent = 'P1'; c.textContent = 'P2';
       b.append(cv, n, a, c); b.tabIndex = -1; b.addEventListener('click', () => this.clickCard(i)); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') this.hover(i); });
       document.querySelector('.cards').append(b);
     });
@@ -193,7 +193,7 @@ const UI = {
     this.cards.forEach((c, i) => { c.classList.toggle('at0', this.cursor[0] === i); c.classList.toggle('at1', this.cursor[1] === i && (!cpu || this.locked[0])); c.children[2].textContent = net ? tagOf(0) : 'P1'; c.children[3].textContent = net ? tagOf(1) : cpu ? 'CPU' : 'P2'; });
     all('.pick').forEach((el, i) => {
       const g = GODS[this.cursor[i]], q = k => el.querySelector(k), mine = !net || i === me, b = document.createElement('b'); el.classList.toggle('later', cpu && i === 1 && !this.locked[0]);
-      q('.who').textContent = (net ? (mine ? 'You' : 'Rival') : i && cpu ? 'CPU' : 'Player ' + (i + 1)) + (this.locked[i] ? (net && mine ? ' are ready' : ' is ready') : ''); q('h3').textContent = g.name; const role = document.createElement('i'); role.textContent = g.role; b.textContent = g.evil ? 'Evil' : 'Good'; b.className = g.evil ? 'bad' : ''; q('.role').replaceChildren(role, b);
+      q('.who').textContent = (net ? (mine ? 'You' : 'Rival') : i && cpu ? 'CPU' : 'Player ' + (i + 1)) + (this.locked[i] ? (net && mine ? ' are ready' : ' is ready') : ''); q('h3').textContent = g.name; const role = document.createElement('i'); role.textContent = g.role; b.textContent = g.special ? 'Special' : g.evil ? 'Evil' : 'Good'; b.className = g.special ? 'special' : g.evil ? 'bad' : ''; q('.role').replaceChildren(role, b);
       const keys = q('.keys'), say = list => { keys.textContent = ''; for (const v of list) { if (v.length > 1 && v !== '; ') { keys.append(v); continue; } const k = document.createElement('kbd'); k.textContent = v.trim(); keys.append(k); } };
       if (this.screen === 'select') this.fitName(q('h3')); if (touch) say([]); else if (!mine) say([this.locked[i] ? '' : 'Still choosing']); else if (this.locked[i]) say(net ? ['H', ' to change'] : go ? [] : [i && !cpu ? ';' : 'H', ' to change']); else if (cpu && i && !this.locked[0]) say([]); else say(i && !cpu && !net ? ['←', '→', ' look, ', 'K', ' pick'] : ['A', 'D', ' look, ', 'F', ' pick']);
     });
@@ -235,7 +235,9 @@ const UI = {
   random() { const i = this.active(); if (i < 0) { if (this.mode === 'online') this.locked[Online.me] = false; else this.locked = [false, false]; this.refresh(); return this.random(); } this.setCursor(i, Math.floor(rnd(GODS.length)), true); this.lock(i); },
   moveCursor(i, a) {
     const tall = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)').matches, [X, Y] = tall ? ['px', 'py'] : ['x', 'y'], at = this.seat[this.cursor[i]], across = a === 'left' || a === 'right', d = a === 'left' || a === 'up' ? -1 : 1, [k, o] = across ? [X, Y] : [Y, X];
-    const line = this.seat.map((s, n) => [s[k], n, s[o]]).filter(s => s[2] === at[o]).sort((p, q) => p[0] - q[0]), n = line.findIndex(s => s[1] === this.cursor[i]); this.setCursor(i, line[(n + d + line.length) % line.length][1]);
+    /* the guest in the middle belongs to every row (or column), so remember the one the cursor came from */
+    const lanes = this.lane[i], lane = at[o] === undefined ? lanes[o] || 0 : at[o]; lanes[o] = lane;
+    const line = this.seat.map((s, n) => [s[k], n, s[o]]).filter(s => s[2] === lane || s[2] === undefined).sort((p, q) => p[0] - q[0]), n = line.findIndex(s => s[1] === this.cursor[i]); this.setCursor(i, line[(n + d + line.length) % line.length][1]);
   },
   selectKey(code, repeat) {
     if (code === 'Escape') return this.back(); if (code === 'KeyE') { if (!repeat) this.nextArena(); return; } if (code === 'KeyR' || code === 'KeyT') { if (!repeat) this.nextRule(code === 'KeyR' ? 'lives' : 'items'); return; }
@@ -290,8 +292,8 @@ const UI = {
   },
   portraits(n) {
     while (n > 0 && this.blank.length) {
-      const i = this.blank.shift(), q = sheetOf(this.cards[i].firstElementChild), g = GODS[i]; if (!q) continue; n--; const { c, w, h } = q, s = Math.min(w / 60, h / 52) * (g.tall || 1), dark = g.evil; c.fillStyle = dark ? dk(g.color, 0.5) : g.color; c.fillRect(0, 0, w, h); rays(c, w / 2, h * 0.55, w * 1.3, 12, dark ? rgba(g.fx[2], 0.42) : rgba('#ffffff', 0.18));
-      const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, dark ? 'rgba(10,2,16,.5)' : 'rgba(255,255,255,.16)'); v.addColorStop(1, dark ? rgba(g.fx[1], 0.3) : 'rgba(0,0,0,.16)'); c.fillStyle = v; c.fillRect(0, 0, w, h); drawBust(c, g, false, w * 0.48, h * 0.5, s / g.scale);
+      const i = this.blank.shift(), q = sheetOf(this.cards[i].firstElementChild), g = GODS[i]; if (!q) continue; n--; const { c, w, h } = q, high = h > w * 1.6, s = (high ? Math.min(w / 46, h / 128) : g.special ? h / 34 : Math.min(w / 60, h / 52)) * (g.tall || 1), dark = g.evil; c.fillStyle = dark ? dk(g.color, 0.5) : g.color; c.fillRect(0, 0, w, h); rays(c, w / 2, h * 0.55, w * 1.3, 12, dark ? rgba(g.fx[2], 0.42) : rgba('#ffffff', 0.18));
+      const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, dark ? 'rgba(10,2,16,.5)' : 'rgba(255,255,255,.16)'); v.addColorStop(1, dark ? rgba(g.fx[1], 0.3) : 'rgba(0,0,0,.16)'); c.fillStyle = v; c.fillRect(0, 0, w, h); drawBust(c, g, false, w * 0.48, h * (high ? 0.28 : g.special ? 0.56 : 0.5), s / g.scale);
     }
   },
   panels() {
@@ -411,7 +413,7 @@ function loop(now) {
   if (Online.live) Online.advance(dt, performance.now());
   else if (!(inMatch && paused)) { acc += dt * (inMatch ? G.slow : 1); let n = 0; while (acc >= STEP) { if (inMatch) step(); else UI.tick(); acc -= STEP; if (++n > 5) { acc = 0; break; } } }
   UI.dirty = false; if (UI.screen === 'game') Sound.edge(G.phase === 'fight' && G.f.some(f => f.stocks === 1));
-  if (UI.screen === 'game' || UI.screen === 'results') { render(clamp(acc / STEP, 0, 1)); adapt(raw); } else if (UI.screen === 'select') UI.drawSelect(); else if (UI.screen !== 'menu') UI.drawTitle();
+  if (UI.screen === 'game' || UI.screen === 'results') { adapt(raw); render(clamp(acc / STEP, 0, 1)); } else if (UI.screen === 'select') UI.drawSelect(); else if (UI.screen !== 'menu') UI.drawTitle();
 }
 if (matchMedia('(hover: none) and (pointer: coarse)').matches) document.body.classList.add('touch');
 UI.init();

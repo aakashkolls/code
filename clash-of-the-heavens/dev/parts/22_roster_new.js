@@ -22,9 +22,9 @@ const WIELD = { sword: SWORD, pole: POLE, maul: MAUL, claw: CLAWS, twin: TWIN, k
 /* form: weapon, strength, slowness, reach. num: changed numbers, body: changed proportions, over: changed moves. */
 function newGod(id, name, native, from, side, role, color, fx, build, form, o = {}) {
   const B = BUILD[build], [w, pow, slow, reach] = form, body = Object.assign({}, B.body, o.body); body.leg *= 1.15; body.torso *= 1.05; body.arm *= 1.08;
-  const g = Object.assign({ id, name, native, from, side, role, color, fx, aura: o.aura }, B, o.num, { body, stance: Object.assign({}, B.stance, o.stance), combo: FORMS[w](reach, pow), moves: moveset(pow, slow, reach, Object.assign({}, WIELD[w], o.poses), o.over || {}) }); if (o.evil) g.evil = true; if (o.headK) g.headK = o.headK; GODS.push(g);
+  const g = Object.assign({ id, name, native, from, side, role, color, fx, aura: o.aura }, B, o.num, { body, stance: Object.assign({}, B.stance, o.stance), combo: FORMS[w](reach, pow), moves: moveset(pow, slow, reach, Object.assign({}, WIELD[w], o.poses), o.over || {}) }); if (o.evil) g.evil = true; if (o.special) g.special = true; if (o.bust) g.bust = o.bust; if (o.headK) g.headK = o.headK; GODS.push(g);
 }
-const WEST = 'greek', EAST = 'hindu';
+const WEST = 'greek', EAST = 'hindu', GUEST = 'guest';
 newGod('thor', 'Thor', 'ᚦᚢᚱ', 'Norse', WEST, 'Thunder bruiser', '#3f6c9c', ['#ffffff', '#9fe6ff', '#3a7ad6'], 'heavy', ['maul', 1.08, 2, 14], { aura: 'volt', num: { scale: 1.08, h: 102, weight: 120, run: 7, jump: 194, jump2: 188 }, over: { sideBig: { shock: 16 }, downBig: { quake: true, shock: 12 } } });
 newGod('odin', 'Odin', 'ᚢᚦᛁᚾ', 'Norse', WEST, 'Wise tactician', '#44548c', ['#ffffff', '#8fb8ff', '#3a4a9c'], 'mid', ['pole', 0.98, 1, 32], { aura: 'rune', num: { scale: 1.05, h: 98, weight: 108, run: 7.1 }, stance: { a1: 36, a2: 44, w: 158, b1: -18, b2: 60 } });
 newGod('loki', 'Loki', 'ᛚᚢᚴᛁ', 'Norse', WEST, 'Trickster', '#2f7a4a', ['#f0ffd8', '#7fe86a', '#1f7a4a'], 'light', ['twin', 0.96, 0, 10], { aura: 'smoke', evil: true, num: { weight: 85, run: 8.7 }, stance: { t: 10, a1: 10, a2: 80, w: 96, b1: 44, b2: 66, v: 88 } });
@@ -65,5 +65,8 @@ newGod('tsukuyomi', 'Tsukuyomi', '月読', 'Japanese', EAST, 'Cold blade of the 
 newGod('inari', 'Inari', '稲荷', 'Japanese', EAST, 'Fox of the harvest', '#d8502e', ['#ffffff', '#ffc85a', '#ff6a3a'], 'light', ['pole', 0.97, 0, 14], { aura: 'petal', headK: 0.94, num: { weight: 87, run: 8.9, jump: 222, jump2: 206 }, stance: { a1: 34, a2: 52, w: 148, b1: 24, b2: 84 } });
 newGod('bastet', 'Bastet', '𓎯𓋴𓏏', 'Egyptian', EAST, 'Nine-lived cat', '#2a8a86', ['#ffffff', '#6affd0', '#ffc83a'], 'light', ['claw', 1.06, 0, 2], { aura: 'sand', headK: 0.95, num: { weight: 85, run: 9.1, jump: 228, jump2: 212, air: 7.2 }, stance: { t: 14, a1: 40, a2: 72, w: 104, b1: -18, b2: 88, l1: 38, l2: 42, k1: -14, k2: 28 } });
 newGod('sobek', 'Sobek', '𓋴𓃀𓎡𓆋', 'Egyptian', EAST, 'Jaws of the Nile', '#3f8a54', ['#f4ffe0', '#8ae07a', '#3fa0d8'], 'heavy', ['maul', 1.16, 2, 10], { aura: 'gale', headK: 0.94, num: { scale: 1.08, h: 100, weight: 127, run: 6.7 } });
-/* The two sides of the character screen, each in the order in which its gods were added. */
-GODS.sort((a, b) => (a.side === EAST) - (b.side === EAST));
+/* Neither good nor evil: the special one stands between the two sides. */
+newGod('saaketh', 'Saaketh', '1791', 'Special', GUEST, 'Manga mastermind', '#2f62d8', ['#ffffff', '#ffd86a', '#3f86ff'], 'mid', ['sword', 1.05, 0, 6], { special: true, bust: { t: 2, a1: -54, a2: 34, w: 60, b1: 22, b2: 74, l1: 20, l2: 10, k1: -14, k2: 8 }, aura: 'star', num: { weight: 100, run: 7.9, jump: 212, jump2: 198 }, body: { sh: 11.2, bulk: 1.02 }, stance: { t: 2, a1: -56, a2: 40, w: 52, b1: 46, b2: 84 } });
+/* The two sides of the character screen, each in the order in which its gods were added, and the guest at the end. */
+const RANK = { [WEST]: 0, [EAST]: 1, [GUEST]: 2 };
+GODS.sort((a, b) => RANK[a.side] - RANK[b.side]);

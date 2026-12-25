@@ -667,3 +667,46 @@ Object.assign(KIT, {
     summon('Lord of the Nile', 'Something very old and very hungry lives under the arena.', m => { Sound.play('wave', 0); Sound.play('roar', 0); new Volley({ owner: m, x: 0, y: 0, count: 4, every: 36, wait: 2, make(e, i) { const t = m.foe, end = i === 3; new Lunge({ owner: m, look: 'sobek', x: clamp(t.x + t.vx * 8, STAGE.x1 - 40, STAGE.x2 + 40) - (i % 2 ? -1 : 1) * 40, y: 6, flip: i % 2 ? -1 : 1, delay: end ? 28 : 18, chase: 5, size: end ? 2.9 : 1.9, w: end ? 330 : 230, h: end ? 500 : 330, H: end ? { d: 16, b: 63, g: 94, ang: 76, heavy: true, last: true } : { d: 7.4, b: 42, g: 26, ang: 84, stun: 24, heavy: true } }); } }); })
   ]
 });
+
+/* ---- the special guest: manga, anime and ten amendments ---- */
+const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const mangaPage = k => {
+  poly('#ffffff', -15, -20, 15, -20, 15, 20, -15, 20); for (const [a, b, c, d] of [[-12, -17, 12, -3], [-12, 0, -1, 17], [2, 0, 12, 17]]) { X.beginPath(); X.rect(a, b, c - a, d - b); X.lineWidth = 1.6; X.strokeStyle = INK; X.stroke(); }
+  for (let i = 0; i < 9; i++) { const a = i * 0.7 + k; line(INK, 1.1, Math.cos(a) * 4, -10 + Math.sin(a) * 2.6, Math.cos(a) * 11, -10 + Math.sin(a) * 6.2); } flat(INK, -11, 1, -2, 1, -2, 16, -11, 16); oval('#ffffff', -8.4, 7, 1.8, 1.2, 0.2, false); oval('#ffffff', -4.2, 7, 1.8, 1.2, -0.2, false); oval('#ffffff', 7, 6, 4, 3.6, 0, false); line(INK, 1.6, 7, 3.6, 7, 6.6); dot(INK, 7, 8.4, 0.9); line(INK, 1, 3, 13, 11, 13); line(INK, 1, 3, 15, 9, 15);
+};
+/* The squad from his favourite series: jacket, boots, long ponytail, a very big sword. Faces +x in mid-leap. */
+const SQUAD = [['#d4daf2', '#3a4a8a', '#262a44', '#e0304a', '#f6d2b4'], ['#1fa8a0', '#3a3a5c', '#e8e8f4', '#ffb02e', '#a86a44'], ['#e8622a', '#2f7a5a', '#3a2c28', '#ffe06a', '#f6d0b0']];
+const heroine = (t, k) => {
+  const w = Math.sin(t * 0.5) * 5, [H, J, P, R, skin] = SQUAD[k];
+  rope(H, 8, 5, [14, -58, -8, -66 + w, -34, -58 - w, -60, -64 + w], [-84, -52 - w]); rope(R, 4, 3, [12, -38, -12, -42 - w, -34, -34 + w], [-56, -40 - w]);
+  limb(J, [10, -30], 6, [-8, -20], 5, [-22, -28], 4); ball(skin, -24, -29, 4.4);
+  limb(P, [-3, 2], 8, [-26, 8], 6, [-46, -4], 4.4); limb('#1c2036', [-38, 1], 6, [-50, -6], 5.4); blob('#1c2036', -48, -13, -58, -12, -60, 2, -52, 4, -46, -1);
+  limb(P, [5, 2], 8.4, [26, 4], 6.6, [20, 26], 4.6); limb('#1c2036', [22, 17], 6.2, [20, 28], 5.6); blob('#1c2036', 13, 26, 15, 35, 36, 36, 34, 30, 26, 26);
+  blob(J, -11, 6, -8, -14, 2, -34, 10, -38, 20, -34, 20, -22, 12, -8, 12, 7); poly(R, 9, -37, 14, -37, 5, 6, 0, 6); poly('#1c2036', -12, 1, 13, 1, 13, 7, -12, 7); ball(GOLD, 3, 4, 3);
+  frame([19, -50], 0.06, () => { X.scale(1.08, 1.08); face(skin, 0, { lash: true, brow: H, iris: R }); for (const [q, u] of [[2.2, 3.3], [9.9, 2.2]]) { oval(INK, q, -0.4, u + 0.5, 4.7, 0, false); oval('#ffffff', q, 0.1, u, 4, 0, false); oval(R, q + 0.5, 0.3, u * 0.72, 3.5, 0, false); oval(INK, q + 0.5, 0.2, u * 0.36, 1.9, 0, false); dot('#ffffff', q - 0.3, -1.4, u * 0.3); dot('#ffffff', q + 1.1, 1.7, u * 0.16); line(INK, 1.7, q - u - 0.7, -2.4, q - u * 0.3, -4.4, q + u + 0.3, -3.4); } hair(H, -10.6, 7, -11.8, -6, -7, -15.4, 3, -18, 12, -13.6, 13.6, -4, 10, -8.4, 7.4, -3.4, 4, -8.6, 0, -4, -4.4, -6, -5.6, 5, -5, 13); ball(R, -9, -11, 3.4); });
+  limb(J, [14, -31], 6.4, [32, -26], 5.4, [46, -34], 4.4); X.save(); X.translate(48, -35); X.rotate(-0.12); grip('#1c2036', 9); poly(GOLD, 4, -8, 8, -8, 8, 8, 4, 8); blade('#eaf2ff', 8, 92, 6, 16); X.restore(); ball(skin, 48, -35, 4.8);
+};
+Object.assign(SHOTS, {
+  heroine: { draw(c, x, y, e) { const s = sgn(e.vx || 1); glow(c, '#ffffff', x, y, 90, 0.6); facingX(c, x, y + 20, s, 1.15, () => { for (let i = 0; i < 9; i++) { const h = -86 + i * 15, L = 90 + (i * 31 + e.f * 19) % 90, q = -40 - (i * 43 + e.f * 29) % 50; line(INK, 5, q - L, h, q, h); line('#ffffff', 2.6, q - L, h, q, h); } inked2d(() => heroine(e.f, e.ink || 0)); }); }, trail(e) { FX.sparks(e.x, e.y, 1, ['#ffffff', '#ff5a78'], 6, { g: 0 }); } },
+  mangapage: { draw(c, x, y, e) { glow(c, '#ffffff', x, y, 40, 0.5); turning(c, x, y, { spin: Math.sin(e.f * 0.34 + (e.ink || 0)) * 0.6 }, e.size, () => mangaPage(e.ink || 0)); }, trail(e) { if (e.f % 2) FX.add({ kind: 'glow', x: e.x, y: e.y, life: 9, size: 9, grow: -0.9, col: '#ffffff', a: 0.6 }); }, pop(e) { FX.chips(e.x, e.y, 6, ['#ffffff', '#fdf6e0', INK], 7); } },
+  article: { draw(c, x, y, e) { glow(c, '#ffd86a', x, y, 60, 0.8); turning(c, x, y, { spin: Math.sin(e.f * 0.24 + (e.ink || 0)) * 0.25 }, 1.25, () => { poly('#f4e4b8', -17, -21, 17, -21, 17, 21, -17, 21); for (const s of [-1, 1]) { poly('#d8bd80', -20, s * 21 - 3.6, 20, s * 21 - 3.6, 20, s * 21 + 3.6, -20, s * 21 + 3.6); } X.font = '900 21px Cinzel, serif'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillStyle = '#7a1f2a'; X.fillText(NUMERALS[e.ink || 0], 0, -5); for (const q of [8, 12]) line('#8a6a3a', 1.4, -11, q, 11, q); }); }, trail(e) { if (e.f % 2) FX.ember(e.x, e.y, ['#fff6d8', '#ffd86a'], { size: 1.1 }); } }
+});
+Object.assign(FALLS, { gavel(c, x, y, e) { const r = e.r / 92; glow(c, '#ffd86a', x, y, e.r * 2.4, 0.8); X.save(); X.translate(x, y - 30 * r); X.rotate(Math.PI / 2 + Math.sin(e.f * 0.12) * 0.05); X.scale(4.2 * r, 4.2 * r); X.translate(-30, 0); Arms.gavel(); X.restore(); } });
+/* Spikes of light all around him, like the last scene of an episode. */
+Object.assign(RIDES, { powerup: f => { const t = f.f; glow(X, '#ffd86a', 0, -50, 110, 0.8); for (const [k, col] of [[1.12, INK], [1.05, '#ff9a2e'], [0.9, '#ffd23a'], [0.66, '#fff6c0']]) { const p = []; for (let i = 0; i <= 14; i++) { const a = Math.PI * (1.12 - (i / 14) * 1.24), R = (i % 2 ? 52 : 84 + 12 * Math.sin(t * 0.9 + i * 2.1)) * k; p.push(Math.cos(a) * R * 0.66, -34 - Math.sin(a) * R * 1.05); } poly(col, ...p); } } });
+const speedLines = (c, f, x, y) => { if (f.f < 8 || f.f > 27) return; X = c; X.save(); X.translate(x, y); X.scale(f.dir, 1); for (let i = 0; i < 13; i++) { const q = (i * 37 + f.f * 53) % 100, h = -58 + i * 9.4, L = 60 + (i * 29 + f.f * 17) % 90, x0 = -30 - q * 0.9; line(INK, 4.6, x0 - L, h, x0, h); line(i % 3 ? '#ffffff' : '#ffd86a', 2.4, x0 - L, h, x0, h); } X.restore(); };
+/* An open book in front of him: whatever comes next, he has read it. */
+const readAhead = (c, f, x, y) => { if (f.f > 44 && f.f < 100) return; X = c; X.save(); X.translate(x + f.dir * 30, y - 4); const g = 1 + 0.05 * Math.sin(f.f * 0.5); glow(c, '#ffd86a', 0, 0, 96, 0.8); X.scale(1.25 * g, 1.25 * g); poly('#c2303a', -33, -24, 0, -20, 33, -24, 33, 25, 0, 29, -33, 25); for (const s of [-1, 1]) { X.save(); X.translate(s * 15.4, 1); X.transform(1, s * -0.1, 0, 1, 0, 0); X.scale(1, 1.06); mangaPage(s); X.restore(); } X.translate(f.dir * 22, -44); blob('#ffffff', -13, 0, -9, -12, 9, -12, 13, 0, 8, 10, -8, 10); line(INK, 4.6, 0, -7, 0, 1); dot(INK, 0, 5.6, 2.6); X.restore(); };
+Object.assign(KIT, {
+  saaketh: [
+    cast('Paper Cuts', 'Three manga pages, straight from the final fight.', 84, 10, m => { for (let i = 0; i < 3; i++) { const a = (i - 1) * 0.2; lob(m, 'mangapage', { ink: i, vx: m.dir * cosOf(a) * 16.5, vy: sinOf(a) * 16.5, r: 17, life: 40, H: { d: 3.9, b: 32, g: 38, ang: 46, stun: 14 } }); } Sound.play('swing', m.pan); }, { ai: { min: 70, max: 460, dy: 110 } }),
+    rush('Speed Lines', 'Runs so fast that the background gives up.', 104, { at: 9, end: 25, speed: 21, through: true, hp: STRIKES.slashSide.h, snd: 'dash', H: { d: 9.4, b: 45, g: 72, ang: 44 }, over: speedLines, trail(m) { if (m.sp.up) FX.ember(m.x, m.cy, m.god.fx, { w: 20, h: 40, size: 1.4 }); } }),
+    rise('Power-Up Scene', 'He shouts, he glows, he goes up.', 52, Object.assign({ v: 19.2, vx: 4.2, n: 3, sting: 1.7, H: { d: 6.6, b: 48, g: 66, ang: 81 }, hp: STRIKES.upper.h, snd: 'aegis', trail(m) { FX.ember(m.x, m.y, ['#fff6c0', '#ffd23a', '#ff9a2e'], { w: 34, h: 30, size: 1.9 }); } }, rideShow('powerup'))),
+    riposte('Read Ahead', 'He knows this chapter. Whatever you do, he has the answer.', 118, readAhead),
+    summon('The Bill of Rights', 'A squad of manga heroines leaps off the page. Then come all ten amendments and the gavel.', m => new Volley({ owner: m, x: 0, y: 0, count: 14, every: 9, wait: 4, make(e, n0) {
+      const t = m.foe; if (n0 < 3) { const s = n0 % 2 ? -m.dir : m.dir, n = 15 + n0 * 5; if (!n0) FX.word(m.x, m.y - m.h - 24, 'Best chapter!', '#ffffff'); new Shot({ owner: m, look: 'heroine', ink: n0, x: t.x - s * 27 * n, y: t.cy, vx: s * 27, vy: 0, r: 40, life: n + 26, light: false, pierce: true, H: { d: 3.2, b: 26, g: 12, ang: 84, stun: 26, heavy: true } }); Sound.play('swingBig', -s * 0.6); return; }
+      const i = n0 - 3; if (i === 6) { new Fall({ owner: m, look: 'gavel', x: clamp(t.x, STAGE.x1, STAGE.x2), y: -760, vy: 13, r: 100, H: { d: 6, b: 30, g: 24, ang: -70, heavy: true }, boom: { H: { d: 14, b: 63, g: 92, ang: 68, heavy: true, last: true } } }); FX.word(t.x, t.y - t.h - 24, 'Order!', '#ffd86a'); return; }
+      const k = i > 6 ? i - 1 : i, a = 0.5 + k * 2.2, v = 22, n = 22; new Shot({ owner: m, look: 'article', ink: k, x: t.x + t.vx * 7 - cosOf(a) * v * n, y: t.cy - Math.abs(sinOf(a)) * v * n, vx: cosOf(a) * v, vy: Math.abs(sinOf(a)) * v, r: 25, life: 34, light: false, H: { d: 3.1, b: 24, g: 12, ang: 82, stun: 18 } }); Sound.play('swing', clamp(-cosOf(a), -1, 1));
+    } }))
+  ]
+});

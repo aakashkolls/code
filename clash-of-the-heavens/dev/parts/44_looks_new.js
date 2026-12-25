@@ -378,3 +378,58 @@ dress('sobek', [48, 50, 44, 54], [34, 68, 24], { tail: [-80, 40, 40],
   head(J, C) { for (const [x, a] of [[-5, 254], [2, 278]]) { leaf(C.feather, x, -12, a, 27, 8); line(C.trim, 1.6, x, -13, x + Math.cos(a * D2R) * 21, -12 + Math.sin(a * D2R) * 21); } BEAST.croc(J, C.face, C.light, '#ffb01e'); ball(C.trim, -1, -17, 5.6); dot('#ff7a3a', -1, -17, 3.4); rimmed(C.trim, 3, -10, -6, -3, -12, 7, -12); },
   held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => Arms.crocClub(J)); }
 });
+/* ---- the special guest ---- */
+Object.assign(Arms, {
+  /* a thick book, held by its lower edge */
+  tome() { poly('#fdf6e0', 1, -11, 35, -11, 35, 12.4, 1, 12.4); for (const q of [5, 8, 11]) line('#cdbf98', 0.8, 2, q, 34, q); poly('#c2303a', -2, -14, 38, -14, 38, 5.4, -2, 5.4); poly('#8a1c2c', -2, -14, 38, -14, 38, -10, -2, -10); rimmed(GOLD, 1.5, 3, -7, 33, -7, 33, 2.4, 3, 2.4, 3, -7); star(GOLD, 18, -2.4, 5, 2, 4.8, -Math.PI / 2); },
+  gavel() { shaft(24, 24, '#8a5230', 3); band(GOLD, [-24, 0], [-16, 0], 0, 1, 4); poly('#a5653a', 22, -19, 48, -19, 48, 19, 22, 19); poly('#7a4526', 20, -25, 50, -25, 50, -17, 20, -17); poly('#7a4526', 20, 17, 50, 17, 50, 25, 20, 25); for (const q of [-13, 9]) poly(GOLD, 21, q, 49, q, 49, q + 4, 21, q + 4); }
+});
+/* One leg of a pair of shorts, down to just above the knee. */
+function shortsLeg(J, side, fill, streak, dark) {
+  const h = J['h' + side], n = J['n' + side], col = side === 'K' ? shadeOf(fill) : fill; frame(h, Math.atan2(n[1] - h[1], n[0] - h[0]), () => {
+    const L = Math.hypot(n[0] - h[0], n[1] - h[1]) * 1.02, shape = () => { X.beginPath(); X.moveTo(1, -8.6); X.lineTo(L, -9.4); X.quadraticCurveTo(L + 2.4, 0, L, 9); X.lineTo(1, 8.6); X.closePath(); };
+    shape(); outline(col); X.fillStyle = col; X.fill(); if (FLATART) return; X.save(); shape(); X.clip(); for (const [x, y, l, c] of [[2, -5, 7, 0], [9, -1, 6, 1], [4, 3, 8, 0], [13, 5, 6, 1], [12, -6, 7, 0], [1, 6.6, 6, 1]]) line(c ? dark : streak, 1.7, x, y, x + 1.6, y + l * 0.6 - 2); X.restore(); rimmed(streak, 1.4, L - 0.8, -8.6, L + 0.6, 0, L - 0.8, 8.4);
+  });
+}
+/* Letters on a shirt. They stay readable when the wearer faces the other way. */
+function shirtText(lines, x, y, w, step) {
+  if (FLATART) return; const m = X.getTransform(), k = m.a * m.d - m.b * m.c < 0 ? -1 : 1; X.save(); X.translate(x, y); X.scale(k * 0.1, 0.1); X.font = '700 100px Teko, "Arial Narrow", sans-serif'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillStyle = '#ffffff';
+  lines.forEach((t, i) => { const [s, q, dx] = t, z = (w * q * 10) / Math.max(40, X.measureText(s).width); X.save(); X.translate(dx * 10, i * step * 10); X.scale(z, z); X.fillText(s, 0, 8); X.restore(); }); X.restore();
+}
+/* Dark square frames, a glint on the glass and one arm that runs back to the ear. */
+function glasses(col) {
+  const f = (a, b, c, d) => { X.beginPath(); X.moveTo(a, b + 0.4); X.quadraticCurveTo(a, b, a + 0.8, b); X.lineTo(c - 0.8, b); X.quadraticCurveTo(c, b, c, b + 0.8); X.lineTo(c - 0.4, d - 1); X.quadraticCurveTo(c - 0.7, d, c - 1.8, d); X.lineTo(a + 1.6, d); X.quadraticCurveTo(a + 0.4, d, a + 0.2, d - 1); X.closePath(); };
+  for (const [a, b, c, d] of [[-2.4, -3.6, 6.4, 3.4], [8.1, -3.6, 13.1, 3.2]]) { f(a, b, c, d); X.fillStyle = 'rgba(214,238,255,.12)'; X.fill(); X.lineWidth = 1.5; X.strokeStyle = col; X.stroke(); line(col, 2.1, a + 0.4, b, c - 0.4, b); if (!FLATART) line('rgba(255,255,255,.75)', 0.8, c - 1.9, b + 1.2, c - 3, b + 1.2); }
+  line(col, 1.7, 6.4, -1.6, 8.1, -1.6); line(col, 1.7, -2.4, -2, -7, -1.2);
+}
+dress('saaketh', [44, 28, 24, 44], [12, 42, 20], {
+  col: { skin: '#cf956a', hair: '#1e1a26', hair2: '#3a3448', cloth: '#2a5fe0', main: '#1c3274', trim: '#f4f7ff', streak: '#6f9cf0', scarf: '#d8342e' }, alt: { cloth: '#d8342e', main: '#2a2a38', streak: '#8a8aa0', scarf: '#ffc83a' },
+  back(J, C) {
+    frame([J.neck[0], J.neck[1] + 2], J.lean + J.sway * 0.06, () => { for (const [x, y, q, c] of [[-15, -5, -0.16, '#fdf6e0'], [-20, -3, -0.3, '#ffd23a']]) frame([x, y], q, () => { poly(c, -3, -9, 3, -9, 3, 10, -3, 10); if (!FLATART) line(shadeOf(c), 1.2, 0.8, -8, 0.8, 8); }); blob(C.scarf, -8, 0, -18, -2, -27, 6, -28, 24, -22, 32, -8, 31); poly(shadeOf(C.scarf), -27.4, 13, -8, 11, -8, 15, -27.6, 17); blob(C.scarf, -11, 18, -23, 19, -24, 28, -12, 29); ball(GOLD, -17.6, 19, 1.8); });
+  },
+  torso(J, C, B) {
+    const T = B.torso; chest(C.cloth, T, B.sh, 9.4); crease(shadeOf(C.cloth), 1, 1.4, 9, -T * 0.24, 5, -T * 0.14, 7, -1);
+    flat(C.skin, -4.4, -T * 1.06, 1.4, -T * 0.86, 6.6, -T * 1.06); rimmed(shadeOf(C.cloth), 2, -5, -T * 1.05, -2.2, -T * 0.92, 1.4, -T * 0.86, 5, -T * 0.92, 7.2, -T * 1.04); shirtText([['BILL OF', 0.84, 1.9], ['RIGHTS', 1, 0]], 3.3, -T * 0.625, 17.4, 7.2);
+  },
+  skirt(J, C, B) {
+    shortsLeg(J, 'K', C.main, C.streak, '#0f1c48'); shortsLeg(J, 'L', C.main, C.streak, '#0f1c48');
+    frame(J.hip, J.lean, () => { const w = 9.6, s = Math.sin(J.t * 0.08) * 0.5; X.beginPath(); X.moveTo(-w, -4); X.lineTo(w, -4); X.lineTo(w + 1.6, 5.4 + s); X.quadraticCurveTo(4, 8, 0, 6.6 - s); X.quadraticCurveTo(-5, 8, -w - 1.8, 5.6 - s); X.closePath(); outline(C.cloth); X.fillStyle = C.cloth; X.fill(); if (FLATART) return; flat(C.cloth, -w + 1.6, -7.4, w - 1.4, -7.4, w - 0.4, -1.8, -w + 0.4, -1.8); flat(shadeOf(C.cloth), -w - 1.2, 5, -w, -6, -5.4, -6, -5, 6.4); crease(shadeOf(C.cloth), 1, 1.3, 4, -4, 5, 1, 4.4, 5.6); });
+  },
+  leg: { shoe: '#f2f4fb', anklet: '#ffffff' }, arm: {},
+  pauldron(J, C, side) {
+    const s = J['s' + side], e = J['e' + side], c = side === 'B' ? shadeOf(C.cloth) : C.cloth; frame(s, Math.atan2(e[1] - s[1], e[0] - s[0]), () => { const L = Math.hypot(e[0] - s[0], e[1] - s[1]) * 0.74, shape = () => { X.beginPath(); X.moveTo(-1, -6.4); X.lineTo(L, -6.8); X.quadraticCurveTo(L + 2, 0, L, 6.6); X.lineTo(-1, 6.2); X.quadraticCurveTo(-7.4, 5, -7, 0); X.quadraticCurveTo(-7, -5.4, -1, -6.6); X.closePath(); }; shape(); outline(c); X.fillStyle = c; X.fill(); if (FLATART) return; X.save(); shape(); X.clip(); flat(shadeOf(c), -8, 2, L + 3, 3, L + 3, 9, -8, 9); X.restore(); crease(shadeOf(shadeOf(c)), 1, 1, L - 2.4, -6.6, L - 0.6, 0, L - 2.4, 6.4); });
+  },
+  maw: [7.2, 8.4, 0.95],
+  head(J, C) {
+    face(C.skin, 0, { round: true, brow: C.hair, calm: true, iris: '#5a3420', chin: 13.4, mouth: false });
+    if (!MOOD || MOOD === 'blink') { const grin = () => { X.beginPath(); X.moveTo(2.6, 6.7); X.quadraticCurveTo(7, 8.6, 10.9, 6.2); X.quadraticCurveTo(10.6, 11, 7.2, 11.5); X.quadraticCurveTo(3.6, 11.4, 2.6, 6.7); X.closePath(); }; grin(); X.lineWidth = 1.5; X.strokeStyle = INK; X.stroke(); X.fillStyle = '#6a1626'; X.fill(); X.save(); grin(); X.clip(); flat('#ffffff', 1, 4, 12, 4, 12, 8, 7, 9.2, 1, 8.4); soft('#e0606a', 4, 12, 6, 10, 9, 10, 10, 12); X.restore(); }
+    glasses('#8a2740');
+    /* a thick wavy mop, brushed forward over the forehead */
+    const w = swayOf(J, 8);
+    tress(C.hair, [-8.4, -2, 108 + w, 9, 6.4, 2], [-8, -9, 128 + w, 10, 7, 2]);
+    hair(C.hair, -10.2, 6, -12.4, -4, -10.8, -13.4, -3, -19, 6.4, -19, 13.4, -13.4, 14.4, -6.4, 11.8, -8.6, 9.6, -5.2, 7, -8.4, 3.4, -4.6, 0.8, -7.8, -2.8, -3.8, -4.8, -4.4, -5.6, 2, -7.4, 5.4);
+    tress(C.hair, [-7.6, -13.6, 52 + w, 13, 6.6, -4], [-2.4, -16.8, 46 + w, 14, 7, -4], [3.4, -17.6, 40 + w, 13, 6.6, -4], [8.4, -16, 52 + w, 9.6, 5, -3]);
+    if (!FLATART) for (const p of [[-8.8, -9, -7.4, -14, -2, -16.8], [-3, -11.6, 0.4, -15.6, 5, -16.6], [3, -11.4, 6, -14.6, 10, -14]]) crease(C.hair2, 1, 1.5, ...p);
+  },
+  held(J, C, side) { if (side === 'A' && !J.o.empty) along(J.hA, J.P.w, () => { X.scale(0.88, 0.88); Arms.tome(); }); }
+});

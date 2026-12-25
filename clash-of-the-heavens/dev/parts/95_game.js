@@ -215,7 +215,7 @@ function framePath(c, side, w, h) {
   else { const t = h - w * 0.98; c.moveTo(w * 0.04, h - w * 0.12); c.lineTo(w * 0.04, t + w * 0.42); c.quadraticCurveTo(w * 0.05, t + w * 0.16, w * 0.32, t + w * 0.1); c.quadraticCurveTo(w * 0.45, t + w * 0.06, w * 0.5, t - w * 0.05); c.quadraticCurveTo(w * 0.55, t + w * 0.06, w * 0.68, t + w * 0.1); c.quadraticCurveTo(w * 0.95, t + w * 0.16, w * 0.96, t + w * 0.42); c.lineTo(w * 0.96, h - w * 0.12); c.quadraticCurveTo(w * 0.96, h - w * 0.02, w * 0.86, h - w * 0.02); c.lineTo(w * 0.14, h - w * 0.02); c.quadraticCurveTo(w * 0.04, h - w * 0.02, w * 0.04, h - w * 0.12); c.closePath(); }
 }
 const BUST = { t: 2, h: 0, a1: -8, a2: 10, w: 8, b1: -14, b2: 10, v: 0, l1: 6, l2: 4, k1: -6, k2: 4 };
-function drawBust(c, god, alt, cx, headY, s, dir = 1, form = 0, o = {}) { const k = headScale(god); s *= 0.92 / k; c.save(); c.translate(cx, headY + (god.body.leg * 2 + god.body.torso + (god.body.head + 3) * k) * s * god.scale); c.scale(s * dir, s); drawGod(c, god, mkPose(BUST), Object.assign({ t: 20, sway: 0.1, alt, form, empty: true }, o)); c.restore(); }
+function drawBust(c, god, alt, cx, headY, s, dir = 1, form = 0, o = {}) { const k = headScale(god); s *= 0.92 / k; c.save(); c.translate(cx, headY + (god.body.leg * 2 + god.body.torso + (god.body.head + 3) * k) * s * god.scale); c.scale(s * dir, s); drawGod(c, god, mkPose(god.bust || BUST), Object.assign({ t: 20, sway: 0.1, alt, form, empty: true }, o)); c.restore(); }
 function portrait(god, alt, w, h, ring) {
   const k = Math.max(1, Math.min(3, VIEW.k * 1.1)), key = [god.id, alt ? 1 : 0, w, h, ring, k.toFixed(1)].join();
   let cv = portraits.get(key);

@@ -287,7 +287,7 @@ function muscles(col, T, sh) {
    o: brow, calm, chin, iris, glow (burning eyes), lips, mouth, lash (softer jaw, long lashes), stubble */
 let MOOD = '';
 function face(skin, eye, o = {}) {
-  const sh = shadeOf(skin), ln = mix(deep(skin, 0.3), INK, 0.66), ch = o.chin || 13.2, soft1 = !!o.lash;
+  const sh = shadeOf(skin), ln = mix(deep(skin, 0.3), INK, 0.66), ch = o.chin || 13.2, soft1 = !!(o.lash || o.round);
   const shape = () => {
     X.beginPath(); X.moveTo(-9, -3); X.quadraticCurveTo(-10.4, -12, -2.4, -14.4); X.quadraticCurveTo(7, -16, 11.2, -9.8); X.quadraticCurveTo(12.6, -7.4, 12.5, -5.2); X.lineTo(11.3, -2.6); X.quadraticCurveTo(12.7, 0.2, 12, 3);
     if (soft1) { X.quadraticCurveTo(11.4, 7.6, 8.4, ch - 0.6); X.quadraticCurveTo(6.4, ch + 1, 4, ch - 0.4); X.quadraticCurveTo(-2.4, ch - 3.4, -5.6, 6.4); }
