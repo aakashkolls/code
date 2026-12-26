@@ -193,13 +193,13 @@ function warmGirls() { const v = GIRL_LIST.find(q => !girlPics.has(q[0] + q[1]))
 /* In and out with a little bounce: t frames since she came, left frames until she goes. */
 const girlPop = (t, left) => { const q = clamp(t / 7, 0, 1); return Math.max(0.01, (1 + 1.6 * (q - 1) ** 3 + 0.6 * (q - 1) ** 2) * clamp(left / 6, 0, 1)); };
 /* All four side by side behind someone, waving and cheering. */
-function drawSquad(c, x, y, s, t, gap = 1, left = 99) { for (const [k, dx, dy, d] of [[0, -104, -8, 0], [3, 104, -8, 4], [1, -56, 4, 8], [2, 56, 4, 12]]) { if (t < d) continue; const q = girlPop(t - d, left); drawGirl(c, k, 'cheer', x + dx * gap, y + dy + (1 - q) * 30 - Math.abs(Math.sin(t * 0.09 + k * 1.4)) * 7, s * q, dx > 0 ? -1 : 1); } }
+function drawSquad(c, x, y, s, t, gap = 1, left = 99) { for (const [k, dx, dy, d] of [[0, -104, -8, 0], [3, 104, -8, 4], [1, -56, 4, 8], [2, 56, 4, 12]]) { if (t < d) continue; const q = girlPop(t - d, left); drawGirl(c, k, 'cheer', x + dx * gap, y + dy - 56 * s + (1 - q) * 30 - Math.abs(Math.sin(t * 0.09 + k * 1.4)) * 7, s * q, dx > 0 ? -1 : 1); } }
 /* The little one on the flying manga. She only watches; every life brings the next of the four. */
 const PAL = [{}, {}];
 function drawPal(c, f, x, y) {
-  const p = PAL[f.idx], tx = x - f.dir * 58, ty = y - 92, off = f.state === 'special' || f.state === 'halo' || G.phase === 'over'; if (p.f !== f || Math.hypot(p.x - tx, p.y - ty) > 420) Object.assign(p, { f, x: tx, y: ty, k: 0 });
+  const p = PAL[f.idx], tx = x - f.dir * 50, ty = y - 88, off = f.state === 'special' || f.state === 'halo' || G.phase === 'over'; if (p.f !== f || Math.hypot(p.x - tx, p.y - ty) > 420) Object.assign(p, { f, x: tx, y: ty, k: 0 });
   p.x += (tx - p.x) * 0.13; p.y += (ty - p.y) * 0.13; p.k += ((off ? 0 : 1) - p.k) * 0.25; if (p.k < 0.03) return;
-  const q = p.k * 0.25, hurt = f.state === 'hit' ? Math.sin(f.clock * 1.4) * 0.16 : 0; drawGirl(c, (f.stocks + 3) % 4, 'chibi', p.x, p.y + Math.sin(f.clock * 0.07) * 5, q, f.dir, { turn: Math.sin(f.clock * 0.05) * 0.05 + hurt });
+  const q = p.k * 0.19, hurt = f.state === 'hit' ? Math.sin(f.clock * 1.4) * 0.16 : 0; drawGirl(c, (f.stocks + 3) % 4, 'chibi', p.x, p.y + Math.sin(f.clock * 0.07) * 5, q, f.dir, { turn: Math.sin(f.clock * 0.05) * 0.05 + hurt });
 }
 /* Printed dots that grow towards the bottom, kept for each colour until the size changes. */
 const dotSheets = new Map();

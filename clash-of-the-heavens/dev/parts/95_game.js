@@ -310,7 +310,7 @@ function render(a) {
   Scene.drawStage(c); drawParts(c, true); ent(false);
   const order = G.f[0].state === 'attack' || G.f[0].state === 'special' ? [G.f[1], G.f[0]] : [G.f[0], G.f[1]];
   if (G.f.some(f => f.god.special)) warmGirls();
-  if (G.phase === 'over' && G.winner && G.winner.god.special) drawSquad(c, G.winner.x, G.winner.y, 0.36, G.pt - 24, 1.08);
+  if (G.phase === 'over' && G.winner && G.winner.god.special) drawSquad(c, G.winner.x, G.winner.y, 0.28, G.pt - 24, 0.88);
   for (const f of order) { if (f.god.special && f.state !== 'dead') drawPal(c, f, lerp(f.px, f.x, a), lerp(f.py, f.y, a)); drawFighter(c, f, a); }
   ent(true); drawSwipes(c); drawParts(c, false);
   if (UI.screen !== 'results') for (const f of G.f) if (f.state !== 'dead' && f.state !== 'halo' && (f.veil <= 0 || !f.foe)) { const y = f.ry - f.h - 30 - (f.god.tall ? 14 : 0) + Math.sin(f.clock * 0.08) * 1.5, s = 1 / cam.z; c.save(); c.translate(f.rx, y); c.scale(s, s); label(c, tagOf(f.idx), 0, -8, FONT.ui(22), PLAYER_COL[f.idx], { align: 'center', w: 5 }); c.beginPath(); c.moveTo(-7, -4); c.lineTo(7, -4); c.lineTo(0, 5); c.closePath(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke(); c.fillStyle = PLAYER_COL[f.idx]; c.fill(); c.restore(); }
