@@ -608,7 +608,8 @@ function paletteOf(id, alt, form) {
    body at once, and the sheet is then laid into the scene. ---- */
 const sheets = [];
 function sheet(i, w, h) {
-  let c = sheets[i]; if (!c || c.width < w || c.height < h) c = sheets[i] = newCanvas(Math.max(w + 24, c ? c.width : 0), Math.max(h + 24, c ? c.height : 0)); const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, w + 1, h + 1); return q;
+  let c = sheets[i]; if (c && i > 1 && c.width > w * 2.5 + 200 && c.height > h * 2.5 + 200) c = null;   /* a big sheet from the menus would slow every picture of the fight down */
+  if (!c || c.width < w || c.height < h) c = sheets[i] = newCanvas(Math.max(w + 24, c ? c.width : 0), Math.max(h + 24, c ? c.height : 0)); const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, w + 1, h + 1); return q;
 }
 /* The light of the current arena: back light on the edges, warmth from above, colour thrown up from the ground. */
 const LIGHT = { rim: '#ffdf9e', rimA: 0.8, x: 0.8, y: -0.6, top: 'rgba(255,232,190,.14)', low: 'rgba(52,16,96,.2)' }, STUDIO = Object.assign({}, LIGHT);
@@ -646,9 +647,9 @@ function drawGod(ctx, god, P, o = {}) {
   if (o.tint) { a.globalAlpha = o.amount; a.fillStyle = o.tint; a.fillRect(0, 0, w, h); a.globalAlpha = 1; }
   a.globalCompositeOperation = 'source-over';
   /* one heavy line around the whole figure, so that it stands out from any background */
-  const R = clamp(u * 1.35, 1, 9), b = sheet(1, w, h); for (let i = 0; i < 8; i++) b.drawImage(a.canvas, 0, 0, w, h, Math.cos(i * TAU / 8) * R, Math.sin(i * TAU / 8) * R, w, h);
-  b.globalCompositeOperation = 'source-in'; b.fillStyle = INK; b.fillRect(0, 0, w, h); b.globalCompositeOperation = 'source-over'; b.drawImage(a.canvas, 0, 0, w, h, 0, 0, w, h); a.clearRect(0, 0, w, h); a.drawImage(b.canvas, 0, 0, w, h, 0, 0, w, h);
-  lay(a.canvas, w, h, x0, y0); if (o.slot !== undefined) KEPT[o.slot] = { c: a.canvas, w, h, x: x0 - m.e, y: y0 - m.f, S, a: m.a, god, stamp: o.stamp, J };
+  const R = clamp(u * 1.35, 1, 9), b = sheet(o.slot === undefined ? 1 : 8 + o.slot, w, h); for (let i = 0; i < 8; i++) b.drawImage(a.canvas, 0, 0, w, h, Math.cos(i * TAU / 8) * R, Math.sin(i * TAU / 8) * R, w, h);
+  b.globalCompositeOperation = 'source-in'; b.fillStyle = INK; b.fillRect(0, 0, w, h); b.globalCompositeOperation = 'source-over'; b.drawImage(a.canvas, 0, 0, w, h, 0, 0, w, h);
+  lay(b.canvas, w, h, x0, y0); if (o.slot !== undefined) KEPT[o.slot] = { c: b.canvas, w, h, x: x0 - m.e, y: y0 - m.f, S, a: m.a, god, stamp: o.stamp, J };
   return J;
 }
 /* Runs fn with the cartoon shading switched on. */

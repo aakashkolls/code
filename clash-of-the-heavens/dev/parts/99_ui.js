@@ -394,16 +394,17 @@ addEventListener('gamepadconnected', () => { if (!Online.live) UI.toast('Control
 /* ---- main loop: fixed 60 Hz simulation, rendering interpolated between steps ---- */
 const STEP = 1000 / 60;
 let lastTime = 0, acc = 0;
-/* If the machine cannot keep up, trade resolution for speed. If that does not help (a browser capped at
-   30 fps to save battery, say) put the sharp picture back and stop trying. */
-const pace = { sum: 0, n: 0, before: 0, q: 1, stop: false };
+/* If the machine cannot keep up, first draw the background more cheaply, then trade resolution for speed. If that does
+   not help (a browser capped at 30 fps to save battery, say) put the better picture back and stop trying. */
+const pace = { sum: 0, n: 0, before: 0, q: 1, lite: false, stop: false };
 function adapt(ms) {
   if (pace.stop || ms > 200) return;
-  pace.sum += ms; if (++pace.n < 70) return;
+  pace.sum += ms; if (++pace.n < 45) return;
   const avg = pace.sum / pace.n; pace.sum = pace.n = 0;
-  if (pace.before && avg > pace.before * 0.93) { VIEW.quality = pace.q; pace.stop = true; return resize(); }
+  if (pace.before && avg > pace.before * 0.93) { VIEW.quality = pace.q; VIEW.lite = pace.lite; pace.stop = true; return resize(); }
   pace.before = 0;
-  if (avg > 20.5 && VIEW.quality > 0.5) { pace.before = avg; pace.q = VIEW.quality; VIEW.quality = Math.max(0.5, VIEW.quality * 0.75); resize(); }
+  if (avg < 20.5 || (VIEW.lite && VIEW.quality <= 0.5)) return;
+  pace.before = avg; pace.q = VIEW.quality; pace.lite = VIEW.lite; if (!VIEW.lite) { VIEW.lite = true; return; } VIEW.quality = Math.max(0.5, VIEW.quality * 0.75); resize();
 }
 function loop(now) {
   requestAnimationFrame(loop);

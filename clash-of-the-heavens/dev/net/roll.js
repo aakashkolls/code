@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
       G.f.forEach((f, k) => { const now = Object.keys(f).sort().join(); if (now !== keys0[k]) out.keys.push(gods[k] + ': ' + Object.keys(f).filter(x => !keys0[k].split(',').includes(x))); });
       out.fights++; out.frames += L;
       /* the same fight again from both seats, with the other side's buttons late, bunched and out of step */
-      for (const me of [0, 1]) for (const lag of [[1, 5], [6, 14]]) {
+      for (const me of [0, 1]) for (const lag of [[1, 5], [6, 14], [15, 27]]) {
         begin(gods, me, 0); const mine = script[me], theirs = script[1 - me]; let sent = 0, next = 0; const t0 = performance.now();
         for (let n = 0; n < L; ) {
           if (n >= next || Roll.full()) { const upto = Math.min(L, Math.max(sent, n - lag[0] - Math.floor(Math.random() * (lag[1] - lag[0])) + 1)); const from = Math.max(0, sent - Math.floor(Math.random() * 6)); if (upto > from) { Roll.take(from, theirs.slice(from, upto)); sent = Math.max(sent, upto); } next = n + Math.floor(Math.random() * 4); if (Roll.full()) { Roll.take(sent, theirs.slice(sent, sent + 3)); sent += 3; } }
@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
       begin(gods, 0, 0); Roll.take(0, script[1]); for (let n = 0; n < L; n++) Roll.advance(script[0][n]); for (const k of names) Math[k] = keep[k]; if (fingerprint() !== end[0]) { out.trig++; out.bad.push(gods + ' depends on native trig'); }
       Online.live = Online.on = false;
     }
-    for (const k in out.ms) out.ms[k] = +(out.ms[k] / out.replays * 2).toFixed(3); return out;
+    for (const k in out.ms) out.ms[k] = +(out.ms[k] / out.replays * 3).toFixed(3); return out;
   }, [si, st]);
   console.log(JSON.stringify({ ...r, bad: r.bad.slice(0, 6), nbad: r.bad.length, keys: [...new Set(r.keys)] }), errs.slice(0, 3)); await b.close();
 })();

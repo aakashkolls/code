@@ -4,8 +4,8 @@
    once; the rival is guessed to keep holding theirs. When the real buttons arrive and the guess was
    wrong, the match jumps back to that frame and replays up to now before the next picture is drawn.
    ========================================================================== */
-const PROTOCOL = 9;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
-const AHEAD = 15;     /* frames a computer may run on guesses before it has to wait */
+const PROTOCOL = 10;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
+const AHEAD = 28;     /* frames a computer may run on guesses before it has to wait: a hiccup of the line stays shorter than this */
 const RING = AHEAD + 2;
 const STATE = ['t', 'frame', 'freeze', 'shake', 'slow', 'phase', 'pt', 'winner', 'boltFlash', 'sudden', 'cut', 'cutI', 'drop'];
 const EFFECTS = ['parts', 'swipes', 'beams', 'words'];
@@ -71,9 +71,11 @@ const Roll = {
     rand = seeded(n); step(); rand = Math.random;
   },
   full() { return this.n - this.got > AHEAD; },
+  /* The delay may change during a match. A longer one repeats the newest buttons, a shorter one first uses up what is already there. */
+  wants() { return this.mine.length <= this.n + this.delay; },
   advance(mask) {
-    this.mine[this.n + this.delay] = mask; Scene.tick(); this.frame(this.n, true); this.n++;
-    for (const s of this.slip) { s.x *= 0.78; s.y *= 0.78; if (Math.abs(s.x) + Math.abs(s.y) < 0.4) s.x = s.y = 0; }
+    while (this.wants()) this.mine.push(mask); Scene.tick(); this.frame(this.n, true); this.n++;
+    for (const s of this.slip) { s.x *= 0.82; s.y *= 0.82; if (Math.abs(s.x) + Math.abs(s.y) < 0.4) s.x = s.y = 0; }
   },
   /* The rival's real buttons from frame `at` on. A wrong guess sends the match back to the first bad frame. */
   take(at, list) {
@@ -135,7 +137,7 @@ function roomLink(room, code) {
    do not allow it. The relays pass small notes between any two web pages, so they work almost everywhere. */
 const WIRE = {
   server: 'wss://0.peerjs.com/peerjs',
-  ice: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }],
+  ice: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478?transport=tcp'], username: 'peerjs', credential: 'peerjsp' }],
   relays: [['wss://broker.emqx.io:8084/mqtt'], ['wss://broker.hivemq.com:8884/mqtt'], ['wss://test.mosquitto.org:8081/mqtt'], ['wss://public.cloud.shiftr.io/', 'public']]
 };
 /* Route 1: a direct WebRTC line, set up through the PeerJS matchmaking server. */
@@ -193,7 +195,44 @@ function directRoute(code, host, taken) {
     close(last, now) { over = true; if (!opened && !host) tell('LEAVE', null); if (last) for (let i = 0; i < 4; i++) this.send(last); hang(); const p = pc; if (p && now) p.close(); else if (p) setTimeout(() => p.close(), last ? 400 : 0); }
   };
 }
-/* Routes 2 to 5: a relay. It speaks MQTT 3.1.1, and this is all of it that the game needs. */
+/* Route 2: another direct line, set up by notes through the relays. It steps in when the matchmaking server does not answer or
+   when the first line is cut, and it keeps trying for as long as both players are in the room. */
+function secondLine(code, host, post) {
+  const inbox = []; let pc = null, ch = null, round = 0, note = null, began = -1e9, told = -1e9, rest = 0, fails = 0, over = false;
+  const open = () => !!ch && ch.readyState === 'open';
+  const drop = () => { const p = pc; pc = ch = note = null; if (p) p.close(); };
+  const listen = c => {
+    ch = c; c.onopen = () => { if (ch !== c) return; fails = 0; note = null; Online.sentAt = 0; Online.nudge(); }; c.onclose = () => { if (ch === c) { drop(); rest = performance.now() + 1500; } };
+    c.onmessage = e => { if (typeof e.data === 'string' && e.data.length < 4096 && inbox.length < 200) try { inbox.push(JSON.parse(e.data)); } catch (err) { /* not one of ours */ } Online.nudge(); };
+  };
+  const call = () => { const p = (pc = new RTCPeerConnection({ iceServers: WIRE.ice })); began = performance.now(); if (host) p.ondatachannel = e => { if (pc === p) listen(e.channel); }; else listen(p.createDataChannel('match', { ordered: false, maxRetransmits: 0 })); return p; };
+  /* one note holds everything, so it waits a moment until this computer knows its own addresses */
+  const pack = async (p, line) => {
+    if (p.iceGatheringState !== 'complete') await new Promise(ok => { p.onicegatheringstatechange = () => { if (p.iceGatheringState === 'complete') ok(); }; setTimeout(ok, 1500); });
+    if (pc !== p || open()) return; const sdp = p.localDescription.sdp.split('\r\n').filter(l => !/^a=candidate:.* tcptype /.test(l)).join('\r\n');
+    note = { line, k: code, id: Online.id, to: Online.mate, s: round, sdp }; told = performance.now(); post(note);
+  };
+  return {
+    inbox: () => inbox.splice(0), ready: open, open, wake() {},
+    send(m) { if (open() && ch.bufferedAmount < 60000) ch.send(JSON.stringify(m)); },
+    /* The guest calls, again and again if it has to; the host only answers. */
+    tick(now) {
+      if (over || host || open()) return;
+      if (pc && now - began > 12000) { drop(); rest = now + Math.min(30000, 3000 * 2 ** fails++); }
+      if (pc) { if (note && now - told > 1500) { told = now; post(note); } return; }
+      if (now < rest) return;
+      round++; const p = call(); (async () => { await p.setLocalDescription(await p.createOffer()); await pack(p, 'offer'); })().catch(() => { if (pc === p) drop(); rest = performance.now() + 10000; });
+    },
+    hear(m) {
+      if (over || m.k !== code || !Online.mate || m.id !== Online.mate || m.to !== Online.id || !whole(m.s, 1, 1e6) || typeof m.sdp !== 'string' || m.sdp.length > 3800 || m.line !== (host ? 'offer' : 'answer')) return;
+      if (!host) { if (pc && m.s === round && pc.signalingState === 'have-local-offer') { note = null; pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(() => {}); } return; }
+      if (m.s < round) return; if (m.s === round) { if (note && performance.now() - told > 700) { told = performance.now(); post(note); } return; }
+      drop(); round = m.s; const p = call(); (async () => { await p.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await p.setLocalDescription(await p.createAnswer()); await pack(p, 'answer'); })().catch(() => { if (pc === p) drop(); });
+    },
+    close(last, now) { over = true; if (last) for (let i = 0; i < 4; i++) this.send(last); const p = pc; if (p && now) p.close(); else if (p) setTimeout(() => p.close(), last ? 400 : 0); }
+  };
+}
+/* Routes 3 to 6: a relay. It speaks MQTT 3.1.1, and this is all of it that the game needs. */
 function relayRoute([url, user], code, host) {
   const inbox = [], enc = new TextEncoder(), dec = new TextDecoder(), topic = side => `clash-of-the-heavens/${code}/${side}`;
   let ws = null, rest = new Uint8Array(0), up = false, over = false, tries = 0, timer = 0, wide = false;
@@ -230,26 +269,36 @@ function relayRoute([url, user], code, host) {
     close(last) { over = true; if (last && up) this.send(last); put(0xe0, []); clearInterval(beat); hang(); }
   };
 }
-/* All routes together. Every message says when it was sent, so the quickest route is easy to tell: it carries the
-   buttons, and the others only keep in touch, ready to take over. */
+/* All routes together. Every message says when it was sent, so the quickest route is easy to tell. A direct line carries the
+   buttons whenever there is one. Without it the two best relays both carry them, so that a hiccup of one does not stop the
+   match, and the others only keep in touch, ready to take over. */
 function netLink(code, host, taken) {
-  const direct = window.RTCPeerConnection ? directRoute(code, host, taken) : null, relays = WIRE.relays.map(r => relayRoute(r, code, host)), routes = direct ? [direct, ...relays] : relays;
-  for (const r of routes) { r.seen = r.sent = -1e9; r.lag = 0; }
-  let lead = null, listening = 0; const fresh = (r, now, ms) => !!r && r.ready() && now - r.seen < ms;
+  const rtc = !!window.RTCPeerConnection, direct = rtc ? directRoute(code, host, taken) : null, relays = WIRE.relays.map(r => relayRoute(r, code, host));
+  const second = rtc ? secondLine(code, host, m => { for (const r of relays) if (r.ready()) r.send(m); }) : null, lines = rtc ? [direct, second] : [], routes = [...lines, ...relays];
+  for (const r of routes) { r.seen = r.sent = -1e9; r.lag = r.wild = 0; }
+  let lead = null, wing = null, listening = 0; const fresh = (r, now, ms) => !!r && r.ready() && now - r.seen < ms, cost = r => r.lag + 2 * r.wild;
   return {
-    routes, open: () => routes.some(r => r.open()), alive: () => true, via: () => (lead && lead === direct ? 'direct' : 'relay'),
+    routes: rtc ? [direct, ...relays] : relays, open: () => routes.some(r => r.open()), alive: () => true, via: () => (lead && lines.includes(lead) ? 'direct' : 'relay'),
     inbox() {
       const now = performance.now(), out = [];
-      for (const r of routes) for (const m of r.inbox()) { if (m && m.id === Online.id) continue; out.push(m); if (!m || typeof m.p !== 'number') continue; const lag = now - m.p; r.lag = now - r.seen > 5000 ? lag : lerp(r.lag, lag, 0.15); r.seen = now; }
+      for (const r of routes) for (const m of r.inbox()) {
+        if (m && m.id === Online.id) continue; if (m && typeof m.line === 'string') { if (second) second.hear(m); continue; }
+        out.push(m); if (!m || typeof m.p !== 'number') continue; const lag = now - m.p; if (now - r.seen > 5000) { r.lag = lag; r.wild = 0; } else { r.wild = lerp(r.wild, Math.abs(lag - r.lag), 0.1); r.lag = lerp(r.lag, lag, 0.15); } r.seen = now;
+      }
       return out;
     },
     send(m) {
-      const now = performance.now(), lost = Online.state !== 'up' || now - Online.heardAt > 500;
-      if (fresh(direct, now, 1000)) lead = direct;
-      else { let best = null; for (const r of relays) if (fresh(r, now, 4000) && (!best || r.lag < best.lag)) best = r; if (best && (lead === direct || !fresh(lead, now, 4000) || best.lag < lead.lag - 20)) lead = best; }
+      const now = performance.now(), lost = Online.state !== 'up' || now - Online.heardAt > 500, line = lines.find(r => fresh(r, now, Online.live ? 1000 : 2500));
+      if (second && Online.state === 'up' && now - Online.metAt > 3000 && !lines.some(r => r.ready())) second.tick(now);
+      if (line) { lead = line; wing = null; }
+      else {
+        const best = relays.filter(r => fresh(r, now, 4000)).sort((a, b) => cost(a) - cost(b)); if (best.length && (!best.includes(lead) || cost(best[0]) < cost(lead) - 20)) lead = best[0];
+        if (!best.includes(wing) || wing === lead || cost(best.find(r => r !== lead) || wing) < cost(wing) - 20) wing = best.find(r => r !== lead) || null;
+      }
       for (const r of routes) {
-        if (!r.ready() || now - r.sent < (r === direct ? 0 : r === lead || lost ? (Online.live ? 45 : 90) : 1000)) continue;
-        if (Online.state === 'wait' && r !== direct && now - r.seen > 5000 && !m.x && !(Online.back && now - Online.since < 60000)) continue;   /* an empty room stays silent until somebody knocks */
+        const straight = lines.includes(r), pace = straight ? 0 : r === lead || r === wing || lost ? (Online.live ? 45 : 90) : 1000;
+        if (!r.ready() || now - r.sent < pace || (r === wing && !lost && now - lead.sent < 20)) continue;   /* the two relays take turns */
+        if (Online.state === 'wait' && !straight && now - r.seen > 5000 && !m.x && !(Online.back && now - Online.since < 60000)) continue;   /* an empty room stays silent until somebody knocks */
         r.sent = now; r.send(m);
       }
     },
@@ -282,7 +331,7 @@ const Online = {
   /* who: this browser tab, kept through a reload. rival: the same for the other player. score: rounds won in this room, mine first.
      back: why a room is being opened a second time. openAt: how long a returning player looks for the room before opening it. */
   who: '', rival: '', score: [0, 0], back: '', openAt: 0, overAt: 0,
-  stage: { n: 0, kind: '' }, them: null, said: [0, 0], heard: null, says: [null, null], wish: '', hold: 0, ping: 0, ahead: null, rate: 1, acked: -1, echo: 0, echoAt: 0, heardAt: 0, since: 0, sentAt: 0, stuckAt: 0, bad: false, ducked: false,
+  stage: { n: 0, kind: '' }, them: null, said: [0, 0], heard: null, says: [null, null], wish: '', hold: 0, ping: 0, ahead: null, rate: 1, acked: -1, gap: 3, tuned: 0, echo: 0, echoAt: 0, heardAt: 0, since: 0, sentAt: 0, metAt: 0, stuckAt: 0, bad: false, ducked: false,
 
   /* ---- buttons: either set of keys, or the touch controls, steers your own god ---- */
   held: 0, tapped: 0, let: 0, last: 0,
@@ -373,7 +422,7 @@ const Online = {
       if (m.to !== this.id) { if (m.to) this.quit('full'); return; }
       if (m.u !== this.rival) { this.rival = m.u; this.score = [0, 0]; } if (m.t[0] + m.t[1] > this.score[0] + this.score[1]) this.score = [m.t[1], m.t[0]]; this.save();
       if (this.back) UI.toast(this.back === 'reload' ? 'You are back in the room.' : 'Your rival is back.'); this.back = ''; this.openAt = 0;
-      this.state = 'up'; this.on = true; this.heardAt = now; this.sentAt = 0; if (document.hidden) { document.title = 'Your rival is here!'; Sound.play('go'); } if (this.host) this.enter({ n: 1, kind: 'select' });
+      this.state = 'up'; this.on = true; this.heardAt = this.metAt = now; this.sentAt = 0; if (document.hidden) { document.title = 'Your rival is here!'; Sound.play('go'); } if (this.host) this.enter({ n: 1, kind: 'select' });
     }
     if (m.x) return this.reopen('left', true);
     if (m.p <= this.echo) return;   /* a late packet: newer news is already here */
@@ -386,11 +435,15 @@ const Online = {
     else if (m.f !== undefined) this.follow(m);
     if (UI.screen === 'results') UI.rivalWish(m.w);
   },
+  /* A slower connection gets a little more button delay, which means fewer corrections on screen. More than 4 frames would feel like mud. */
+  lag() { return clamp(Math.round(this.gap - 5), 2, 4); },
   /* The rival's buttons, how far they have got, and whether both computers still agree. */
   follow(m) {
     if (m.q < Roll.mine.length) this.acked = Math.max(this.acked, m.q);
     if (!this.live) return;
     Roll.take(m.i, unpackKeys(m.b));
+    /* gap: frames between pressing a button here and needing it there. The delay follows when the line gets better or worse. */
+    this.gap = lerp(this.gap, clamp(m.f - m.q + Roll.delay, 1, 40), 0.03); if (Roll.n - this.tuned > 150) { this.tuned = Roll.n; if (Math.abs(this.gap - 5 - Roll.delay) > 0.8) Roll.delay += Math.sign(this.lag() - Roll.delay); }
     const lead = Roll.n - (m.f + this.ping / 2 / STEP); this.ahead = this.ahead === null ? lead : lerp(this.ahead, lead, 0.08);
     /* the computer that runs ahead slows down a little and the other one catches up; the countdown hides bigger steps */
     const skew = m.a === null ? this.ahead : (this.ahead - m.a) / 2; this.rate = G.phase === 'intro' ? clamp(1 - skew * 0.04, 0.8, 1.2) : clamp(1 - skew * 0.012, 0.93, 1.06);
@@ -414,8 +467,7 @@ const Online = {
     if (s.kind === 'select') return UI.toSelect('online');
     UI.mode = 'online'; UI.cursor = s.gods.slice(); UI.locked = [true, true]; Sound.play('go'); UI.show('game');
     startMatch({ gods: s.gods.map(i => GODS[i].id), cpu: [null, null], arena: s.arena, carry: s.carry, lives: s.rules[0], items: !!s.rules[1], seed: Array.from(this.code).reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 1000003, s.n) });
-    /* a slower connection gets a little more button delay, which means fewer corrections on screen */
-    Roll.start(this.me, clamp(Math.round(this.ping / 2 / STEP) - 2, 2, 6)); this.acked = -1; this.ahead = null; this.rate = 1; this.stuckAt = 0; this.ducked = false; this.live = true; acc = 0;
+    this.gap = this.ping / 2 / STEP + 1.5; this.tuned = 0; Roll.start(this.me, this.lag()); this.acked = -1; this.ahead = null; this.rate = 1; this.stuckAt = 0; this.ducked = false; this.live = true; acc = 0;
   },
   /* Pages in the background get no pictures to draw and few timers, but the rival should still hear from them. */
   nudge() { if (document.hidden) this.tick(); },
@@ -429,7 +481,7 @@ const Online = {
     acc += dt * G.slow * this.rate; let k = 0;
     while (acc >= STEP) {
       if (Roll.full()) { acc = STEP; if (!this.stuckAt) this.stuckAt = now; break; }
-      this.stuckAt = 0; Roll.advance(this.sample()); acc -= STEP; if (++k > 5) { acc = 0; break; }
+      this.stuckAt = 0; Roll.advance(Roll.wants() ? this.sample() : 0); acc -= STEP; if (++k > 5) { acc = 0; break; }
       /* by now every button that could change the result has arrived, so both players see the same one */
       if (G.phase === 'over' && G.pt >= 150) { this.live = false; G.slow = 1; pads.forEach(p => p.reset()); Roll.level(); UI.note(''); this.overAt = now; UI.results(); return; }
     }
