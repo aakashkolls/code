@@ -123,7 +123,7 @@ kbd { display: inline-block; min-width: 1.938rem; padding: 0.25rem 0.5rem 1px; m
 .bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 1rem 0.375rem; } .bar h2 { font-size: clamp(1.4rem, min(4vw, 5vh), 2.6rem); text-align: center; }
 .cards { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)) minmax(0, 1.3fr) repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 0.25rem; padding: 0 0.25rem; min-height: 0; }
 .card { grid-area: var(--y) / var(--x); position: relative; display: block; min-width: 0; min-height: 0; overflow: hidden; background: var(--c); color: #fff; }
-.card.guest { grid-area: var(--y) / var(--x) / span var(--ys) / auto; } .card canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card.guest { grid-area: var(--y) / var(--x) / span var(--rows) / auto; } .card canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .card span { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.2rem 0 0; background: linear-gradient(transparent, rgba(16, 6, 22, .9) 62%); font-weight: 700; font-size: clamp(0.8rem, 1.36vw, 1.375rem); white-space: nowrap; line-height: 1.1; text-align: center; }
 .card::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
 .card:hover { filter: brightness(1.14); }
@@ -183,7 +183,7 @@ body.playing #pauseBtn { display: block; }
   #goLocal { top: 0; height: 28%; clip-path: polygon(0 0, 100% 0, 100% 78.6%, 0 100%); } #goCpu { top: 22%; height: 30%; clip-path: polygon(0 20%, 100% 0, 100% 80%, 0 100%); } #goOnline { top: 46%; height: 30%; clip-path: polygon(0 20%, 100% 0, 100% 80%, 0 100%); } #goGuide { top: 70%; height: 30%; clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 100%); }
   .strip { flex-direction: column; } #tip { min-height: 1.05em; }
   #arenaBtn { width: clamp(6.5rem, 25vw, 10rem); font-size: 1rem; } #select .bar { flex-wrap: wrap; } #select .mid { flex: 1 1 0; min-width: 0; } #chat.low { left: 0.625rem; top: 4.5rem; } #rules { position: static; order: 4; width: 100%; justify-content: center; transform: none; } .rule { font-size: 1.125rem; }
-  .cards { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.125rem; } .card { grid-area: var(--py) / var(--px); } .card.guest { grid-area: var(--py) / var(--px) / auto / span var(--ps); } .card.guest span { inset: 0 0.25rem 0 50%; display: flex; align-items: center; justify-content: center; padding: 0.25rem 0 0; background: none; font-size: 1.3rem; text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink); } #select { grid-template-rows: auto minmax(0, 1.9fr) minmax(0, 1fr); } .card span { font-size: clamp(0.6rem, 2.75vw, 1.063rem); padding-top: 0.6rem; } .card em { font-size: 0.875rem; padding: 0.1875rem 0.25rem 0; }
+  .cards { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.125rem; } .card { grid-area: var(--py) / var(--px); } .card.guest { grid-area: var(--py) / 1 / auto / -1; } .card.guest span { inset: 0 0 0 62%; display: flex; align-items: center; padding: 0.25rem 0 0; background: none; font-size: 1.5rem; text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink); } #select { grid-template-rows: auto minmax(0, 1.9fr) minmax(0, 1fr); } .card span { font-size: clamp(0.6rem, 2.75vw, 1.063rem); padding-top: 0.6rem; } .card em { font-size: 0.875rem; padding: 0.1875rem 0.25rem 0; }
   .info, .pick:nth-child(2) .info { width: 100%; padding: 0.5rem 0.625rem; gap: 0.25rem; } .role { font-size: 1.188rem; } .role i { display: none; } .role b { margin-left: 0; } .info h3 { font-size: 1.9rem; } .keys { display: none; } .seg { gap: 0.1875rem; } .seg .plate { padding: 0.375rem 0.4375rem 0.1875rem; font-size: 1.063rem; } .info::before { content: ""; position: absolute; inset: 35% 0 0; z-index: -1; background: linear-gradient(transparent, rgba(16, 6, 22, .72)); }
   #results table { table-layout: fixed; font-size: 1.25rem; } #results th, #results td { padding: 0.4rem 0.6rem 0.2rem; } #results th:first-child, #results td:first-child { width: 40%; }
   #results { align-content: end; justify-items: center; padding: 1.25rem 1rem 1.625rem; text-align: center; } #results .row { justify-content: center; }
@@ -1007,8 +1007,8 @@ function eyes(eye, brow, calm, o = {}) {
     X.save(); X.clip(); dot(mix(deep(iris, 0.5), INK, 0.3), ix, iy, r); dot(iris, ix, iy + 0.4, r * 0.76); dot(INK, ix, iy, r * 0.48); X.restore(); dot('#ffffff', ix - r * 0.4, iy - r * 0.35, r * 0.3);
     lid(o.lash ? 1.7 : 1.4); if (o.lash) flat(INK, u(-1) + m * 0.8, y - 1.5, u(-1) - m * 2, y - 2.5, u(-1) - m * 0.2, y + 0.7);
   }
-  const b = o.happy && calm ? [-2, -6.4, 1.8, -8.8, 6.2, -7.9, 6, -6.9, 1.9, -7.4] : o.lash ? (calm ? [-2, -5.6, 2.2, -7.6, 6.4, -5.8, 6.2, -4.8, 2.2, -6.2] : [-2, -7, 2.6, -7, 6.8, -4, 6.4, -2.9, 2.2, -5.6]) : calm ? [-2.4, -5, 2, -7.6, 6.8, -5.8, 6.6, -4, 2, -5.6] : [-2.8, -7.4, 2.2, -7.2, 6.7, -4.2, 6.2, -2.1, 1.8, -4.8, -2.4, -5.4];
-  const c = o.happy && calm ? [8.6, -7.7, 10.8, -8.3, 12.9, -6.6, 12.5, -5.9, 10.7, -7.1] : o.lash ? (calm ? [8.4, -5.6, 10.6, -6.8, 12.8, -5.4, 10.6, -5.9] : [8, -3.8, 10.8, -6.2, 12.9, -6.6, 10.8, -4.9, 8.2, -2.9]) : calm ? [8.2, -5.6, 10.8, -7, 13, -5.4, 12.6, -4.2, 10.6, -5.3, 8.4, -4] : [8.5, -4, 11.1, -6.6, 13.4, -7.2, 13.1, -5.6, 11.1, -4.7, 8.8, -2.1];
+  const b = o.lash ? (calm ? [-2, -5.6, 2.2, -7.6, 6.4, -5.8, 6.2, -4.8, 2.2, -6.2] : [-2, -7, 2.6, -7, 6.8, -4, 6.4, -2.9, 2.2, -5.6]) : calm ? [-2.4, -5, 2, -7.6, 6.8, -5.8, 6.6, -4, 2, -5.6] : [-2.8, -7.4, 2.2, -7.2, 6.7, -4.2, 6.2, -2.1, 1.8, -4.8, -2.4, -5.4];
+  const c = o.lash ? (calm ? [8.4, -5.6, 10.6, -6.8, 12.8, -5.4, 10.6, -5.9] : [8, -3.8, 10.8, -6.2, 12.9, -6.6, 10.8, -4.9, 8.2, -2.9]) : calm ? [8.2, -5.6, 10.8, -7, 13, -5.4, 12.6, -4.2, 10.6, -5.3, 8.4, -4] : [8.5, -4, 11.1, -6.6, 13.4, -7.2, 13.1, -5.6, 11.1, -4.7, 8.8, -2.1];
   X.lineWidth = 0.8; X.strokeStyle = INK; for (const q of [b, c]) { pathPoly(q); if (!FLATART && !o.lash) X.stroke(); X.fillStyle = brow; X.fill(); }
 }
 /* A path through points whose stretch from a to b (the hem) is drawn in soft waves. */
@@ -1343,7 +1343,7 @@ const WIELD = { sword: SWORD, pole: POLE, maul: MAUL, claw: CLAWS, twin: TWIN, k
 /* form: weapon, strength, slowness, reach. num: changed numbers, body: changed proportions, over: changed moves. */
 function newGod(id, name, native, from, side, role, color, fx, build, form, o = {}) {
   const B = BUILD[build], [w, pow, slow, reach] = form, body = Object.assign({}, B.body, o.body); body.leg *= 1.15; body.torso *= 1.05; body.arm *= 1.08;
-  const g = Object.assign({ id, name, native, from, side, role, color, fx, aura: o.aura }, B, o.num, { body, stance: Object.assign({}, B.stance, o.stance), combo: FORMS[w](reach, pow), moves: moveset(pow, slow, reach, Object.assign({}, WIELD[w], o.poses), o.over || {}) }); if (o.evil) g.evil = true; if (o.special) g.special = true; if (o.squad) g.squad = true; if (o.party) g.party = true; if (o.bust) g.bust = o.bust; if (o.headK) g.headK = o.headK; GODS.push(g);
+  const g = Object.assign({ id, name, native, from, side, role, color, fx, aura: o.aura }, B, o.num, { body, stance: Object.assign({}, B.stance, o.stance), combo: FORMS[w](reach, pow), moves: moveset(pow, slow, reach, Object.assign({}, WIELD[w], o.poses), o.over || {}) }); if (o.evil) g.evil = true; if (o.special) g.special = true; if (o.bust) g.bust = o.bust; if (o.headK) g.headK = o.headK; GODS.push(g);
 }
 const WEST = 'greek', EAST = 'hindu', GUEST = 'guest';
 newGod('thor', 'Thor', 'ᚦᚢᚱ', 'Norse', WEST, 'Thunder bruiser', '#3f6c9c', ['#ffffff', '#9fe6ff', '#3a7ad6'], 'heavy', ['maul', 1.08, 2, 14], { aura: 'volt', num: { scale: 1.08, h: 102, weight: 120, run: 7, jump: 194, jump2: 188 }, over: { sideBig: { shock: 16 }, downBig: { quake: true, shock: 12 } } });
@@ -1387,8 +1387,7 @@ newGod('inari', 'Inari', '稲荷', 'Japanese', EAST, 'Fox of the harvest', '#d85
 newGod('bastet', 'Bastet', '𓎯𓋴𓏏', 'Egyptian', EAST, 'Nine-lived cat', '#2a8a86', ['#ffffff', '#6affd0', '#ffc83a'], 'light', ['claw', 1.06, 0, 2], { aura: 'sand', headK: 0.95, num: { weight: 85, run: 9.1, jump: 228, jump2: 212, air: 7.2 }, stance: { t: 14, a1: 40, a2: 72, w: 104, b1: -18, b2: 88, l1: 38, l2: 42, k1: -14, k2: 28 } });
 newGod('sobek', 'Sobek', '𓋴𓃀𓎡𓆋', 'Egyptian', EAST, 'Jaws of the Nile', '#3f8a54', ['#f4ffe0', '#8ae07a', '#3fa0d8'], 'heavy', ['maul', 1.16, 2, 10], { aura: 'gale', headK: 0.94, num: { scale: 1.08, h: 100, weight: 127, run: 6.7 } });
 /* Neither good nor evil: the special one stands between the two sides. */
-newGod('saaketh', 'Saaketh', '1791', 'Special', GUEST, 'Manga mastermind', '#2f62d8', ['#ffffff', '#ffd86a', '#3f86ff'], 'mid', ['sword', 1.05, 0, 6], { special: true, squad: true, bust: { t: 2, a1: -54, a2: 34, w: 60, b1: 22, b2: 74, l1: 20, l2: 10, k1: -14, k2: 8 }, aura: 'star', num: { weight: 100, run: 7.9, jump: 212, jump2: 198 }, body: { sh: 11.2, bulk: 1.02 }, stance: { t: 2, a1: -56, a2: 40, w: 52, b1: 46, b2: 84 } });
-newGod('roshni', 'Roshni', '0-0-2', 'Special', GUEST, 'Pickleball superstar', '#d6245e', ['#ffffff', '#d9f23c', '#ff4f9a'], 'light', ['sword', 0.94, 0, 4], { special: true, party: true, headK: 1, aura: 'star', num: { tall: 0.9, scale: 0.92, h: 79, hw: 17, weight: 77, run: 8.6, air: 7, jump: 220, jump2: 208, acc: 1.35 }, body: { leg: 17, torso: 24.6, arm: 13.8, sh: 8.6, bulk: 0.88, head: 10.8 }, stance: { t: 5, a1: 34, a2: 70, w: 122, b1: -4, b2: 82, l1: 32, l2: 32, k1: -20, k2: 22 } });
+newGod('saaketh', 'Saaketh', '1791', 'Special', GUEST, 'Manga mastermind', '#2f62d8', ['#ffffff', '#ffd86a', '#3f86ff'], 'mid', ['sword', 1.05, 0, 6], { special: true, bust: { t: 2, a1: -54, a2: 34, w: 60, b1: 22, b2: 74, l1: 20, l2: 10, k1: -14, k2: 8 }, aura: 'star', num: { weight: 100, run: 7.9, jump: 212, jump2: 198 }, body: { sh: 11.2, bulk: 1.02 }, stance: { t: 2, a1: -56, a2: 40, w: 52, b1: 46, b2: 84 } });
 /* The two sides of the character screen, each in the order in which its gods were added, and the guest at the end. */
 const RANK = { [WEST]: 0, [EAST]: 1, [GUEST]: 2 };
 GODS.sort((a, b) => RANK[a.side] - RANK[b.side]);
@@ -2913,74 +2912,6 @@ function squadCut(c, w, h, m, p) {
   const bs = B / 24; c.save(); c.beginPath(); c.rect(-w, -h, w * 2, h + B); c.clip(); drawBust(c, g, m.alt, -w * 0.33, -B * 0.42, bs, 1, m.form, { whole: true, mood: 'cry', slot: 2, stamp: ['squad', m.idx, m.alt, m.form, G.cut].join() }); c.restore(); const t = KIT[g.id][4].name, size = Math.min(66, (w * 0.6) / (t.length * 0.66)); label(c, t, w * 0.1, size * 0.34, FONT.big(size), '#fff6e0', { align: 'center', w: 14 }); c.restore();
 }
 
-
-/* ============================================================================
-   9. THE PARTY: Roshni's paddle, her clothes, and the gods who come to dance when she calls
-   ========================================================================== */
-/* A pickleball: bright plastic with round holes. */
-function pickle(x, y, r, turn = 0) {
-  ball('#d9f23c', x, y, r); if (FLATART) return;
-  X.save(); X.beginPath(); X.arc(x, y, r * 0.94, 0, TAU); X.clip(); X.translate(x, y); X.rotate(turn); for (const [a, q, k] of [[0, 0, 0.19], [0.3, 0.62, 0.17], [1.35, 0.62, 0.17], [2.4, 0.62, 0.17], [3.45, 0.62, 0.17], [4.5, 0.62, 0.17], [5.5, 0.62, 0.17]]) dot('#6f8a14', Math.cos(a) * r * q, Math.sin(a) * r * q, r * k); X.restore(); dot('#ffffff', x - r * 0.4, y - r * 0.46, r * 0.17);
-}
-/* A rose, seen from the front. */
-function rose(x, y, r, col = '#ff4f86') { for (const a of [2.5, 3.6]) leaf('#3f9a4a', x, y, a / D2R, r * 1.7, r * 0.5); for (let i = 0; i < 5; i++) ball(col, x + Math.cos(i * 1.257 + 0.3) * r * 0.55, y + Math.sin(i * 1.257 + 0.3) * r * 0.55, r * 0.6); if (FLATART) return; dot(lt(col, 0.3), x, y, r * 0.56); for (const [q, a] of [[0.42, 0.2], [0.42, 2.3], [0.42, 4.4], [0.16, 1]]) arcLine(shadeOf(col), r * 0.13, x, y, r * q, a, a + 1.5); }
-Arms.paddle = () => {
-  grip('#2c2436', 9, '#ffffff'); X.beginPath(); X.moveTo(5, -2.6); X.quadraticCurveTo(9, -4, 11, -9); X.quadraticCurveTo(13, -13.4, 18, -13.6); X.lineTo(35, -13.2); X.quadraticCurveTo(42, -12.6, 42.4, -5); X.lineTo(42.4, 5); X.quadraticCurveTo(42, 12.6, 35, 13.2); X.lineTo(18, 13.6); X.quadraticCurveTo(13, 13.4, 11, 9); X.quadraticCurveTo(9, 4, 5, 2.6); X.closePath(); inked('#2fc4c0', [5, -13.6, 42.4, 13.6]); if (FLATART) return;
-  X.beginPath(); X.moveTo(17, -10.4); X.lineTo(35, -10); X.quadraticCurveTo(39.2, -9.6, 39.4, -4); X.lineTo(39.4, 4); X.quadraticCurveTo(39.2, 9.6, 35, 10); X.lineTo(17, 10.4); X.closePath(); X.lineWidth = 1.5; X.strokeStyle = '#ffffff'; X.stroke(); star('#ffffff', 27.6, 0, 5, 3.2, 8, 0);
-};
-/* The wide, open smile she always wears. */
-const bigSmile = lips => { if (MOOD && MOOD !== 'blink') return; const g = () => { X.beginPath(); X.moveTo(3, 6.9); X.quadraticCurveTo(7, 8.5, 10.7, 6.5); X.quadraticCurveTo(10.3, 10.7, 7.1, 11.1); X.quadraticCurveTo(3.8, 11, 3, 6.9); X.closePath(); }; g(); X.lineWidth = 1.15; X.strokeStyle = lips; X.stroke(); X.fillStyle = '#6a1626'; X.fill(); X.save(); g(); X.clip(); flat('#ffffff', 1, 5, 12, 5, 12, 8.6, 7, 9.7, 2, 8.8); X.restore(); };
-dress('roshni', [50, 30, 24, 64], [14, 46, 17], {
-  col: { skin: '#ae7149', hair: '#1a141c', hair2: '#3a2c38', cloth: '#d6245e', main: '#8f1642', trim: '#ffffff', lips: '#8e2a3e', rose: '#ff5a90' }, alt: { cloth: '#2a9ad0', main: '#1a5a8c', rose: '#ffd23a' },
-  back(J, C) {
-    /* long, soft waves that swing behind her */
-    const s = swayOf(J, 30), at = (x, y) => { const q = clamp((y + 4) / 50, 0, 1); return [x - s * 0.95 * q + Math.sin(J.t * 0.06 + y * 0.09) * 1.5 * q, y - Math.abs(s) * 0.5 * q * q]; }, run = (...p) => { const o = []; for (let i = 0; i < p.length; i += 2) o.push(...at(p[i], p[i + 1])); return o; };
-    atHead(J, () => {
-      blob(C.hair, ...run(0, -15.6, -9, -14, -13.6, -5, -12.6, 6, -17.4, 15, -16.4, 25, -21.6, 34, -19.4, 44, -24.4, 53, -15.4, 51.6, -10.6, 56, -6.4, 49.4, -0.6, 51, -1, 41, 2.6, 32, -0.6, 22, 2, 10, 4, -4)); if (FLATART) return;
-      for (const [w, p] of [[2.6, [-8.4, -8, -9.6, 6, -13.2, 18, -12.4, 28, -16.6, 40, -17.4, 48]], [2.2, [-3.4, 8, -7.4, 20, -5.8, 31, -9.4, 42, -10, 50]]]) crease(C.hair2, 1, w, ...run(...p));
-    });
-  },
-  torso(J, C, B) {
-    const T = B.torso; chest(C.cloth, T, B.sh, 6.4); crease(shadeOf(C.cloth), 1, 1.3, 6.4, -T * 0.3, 3.6, -T * 0.18, 5, -1);
-    flat(C.skin, -5, -T * 1.06, -1.4, -T * 0.88, 1.6, -T * 0.83, 4.6, -T * 0.88, 7, -T * 1.06); rimmed(C.trim, 1.7, -5.4, -T * 1.05, -1.6, -T * 0.87, 1.6, -T * 0.81, 4.8, -T * 0.87, 7.4, -T * 1.05); if (FLATART) return;
-    line(GOLD, 0.9, -3.4, -T * 1.03, 0.4, -T * 0.92, 1.8, -T * 0.9, 3.4, -T * 0.92, 5.6, -T * 1.03); dot(GOLD, 1.8, -T * 0.885, 1.2);
-  },
-  skirt(J, C, B) { for (const s of ['K', 'L']) shortsLeg(J, s, C.main, C.main, C.main); skirt(J, B, C.cloth, 0.8, { hem: C.trim, hemW: 2, flare: 7, w: 7.4 }); belt(J, B, C.main, 4); },
-  leg: { shoe: '#ffffff', anklet: '#ffffff' }, arm: { band: GOLD, cuff: '#ffffff', cuff0: 0.64 },
-  pauldron(J, C, side) { const s = J['s' + side], e = J['e' + side], c = side === 'B' ? shadeOf(C.cloth) : C.cloth; frame(s, Math.atan2(e[1] - s[1], e[0] - s[0]), () => { const L = Math.hypot(e[0] - s[0], e[1] - s[1]) * 0.36; X.beginPath(); X.moveTo(-1, -5.6); X.lineTo(L, -5.6); X.quadraticCurveTo(L + 1.6, 0, L, 5.4); X.lineTo(-1, 5.2); X.quadraticCurveTo(-6.4, 4, -6, 0); X.quadraticCurveTo(-6, -4.6, -1, -5.6); X.closePath(); outline(c); X.fillStyle = c; X.fill(); if (!FLATART) line(side === 'B' ? shadeOf(C.trim) : C.trim, 1.6, L - 0.4, -5, L + 0.6, 0, L - 0.4, 5); }); },
-  maw: [7, 8.6, 0.9],
-  head(J, C) {
-    const s = swayOf(J, 12); face(C.skin, 0, { lash: true, calm: true, happy: true, brow: C.hair, iris: '#4a2a1c', mouth: false }); bigSmile(C.lips); if (!FLATART) { const a = X.globalAlpha; X.globalAlpha = a * 0.2; dot('#ff6a6a', 1.2, 4.8, 2.4); X.globalAlpha = a; }
-    crop(J, C.hair, 'part'); tress(C.hair, [-7.4, -4, 96 + s, 27, 6.4, -5]); if (!FLATART) for (const p of [[-8.6, -7, -5.4, -13, 1, -15.4], [-2, -10.4, 3, -14.4, 9, -13]]) crease(C.hair2, 1, 1.5, ...p);
-    ball(GOLD, -5.8, 6.6, 1.7); rose(-6.4, -9.4, 5.2, C.rose);
-  },
-  held(J, C, side) { if (side === 'A') { if (!J.o.empty) along(J.hA, J.P.w, Arms.paddle); } else frame(J.hB, 0, () => pickle(2, 1.6, 4.8, 0.4)); }
-});
-
-/* ---- the guests. Each has two dance steps, painted once and kept. ---- */
-const PARTY = ['zeus', 'ganesha', 'thor', 'saaketh', 'bastet', 'hanuman'], partyPics = new Map(), PW = 190, PH = 190;
-const DANCE = [{ t: 4, h: -6, a1: 112, a2: 34, w: 90, b1: -108, b2: -40, v: 90, l1: 24, l2: 8, k1: -20, k2: 6 }, { t: -7, h: 8, a1: 58, a2: 62, w: 60, b1: -34, b2: -96, v: 90, l1: 46, l2: 62, k1: -8, k2: 4 }];
-function partyPic(i, k) {
-  const key = i * 2 + k; let v = partyPics.get(key); if (v) return v; const g = godById(PARTY[i]), was = X; v = newCanvas(PW * 1.5, PH * 1.5); const c = v.getContext('2d'); c.lineJoin = c.lineCap = 'round';
-  c.scale(1.5, 1.5); c.translate(PW / 2, PH - 22); studio(() => drawGod(c, g, mkPose(DANCE[k]), { t: 24 + k * 20, sway: k ? 0.24 : -0.1, lift: 0.1, grounded: true, empty: true })); X = was; partyPics.set(key, v); return v;
-}
-/* One picture per frame, long before the party starts. */
-function warmParty() { for (let n = 0; n < PARTY.length * 2; n++) if (!partyPics.has(n)) return void partyPic(n >> 1, n & 1); }
-function balloon(col, x, y, s, hx, hy, w = 0) { X.beginPath(); X.moveTo(x, y + 16 * s); X.quadraticCurveTo(x + w, (y + hy) / 2, hx, hy); X.lineWidth = 1.6; X.strokeStyle = INK; X.stroke(); poly(col, x - 3 * s, y + 18 * s, x, y + 13 * s, x + 3 * s, y + 18 * s); oval(col, x, y, 12.5 * s, 15.5 * s, 0); if (!FLATART) oval('rgba(255,255,255,.75)', x - 4.6 * s, y - 6 * s, 2.4 * s, 4.4 * s, 0.5, false); }
-const PARTYCOL = ['#ff4f86', '#ffd23a', '#2fc4c0', '#ffffff', '#8a6aff', '#ff8a3a'];
-/* They pop up one after the other, jump to the beat and change their step on every second jump. */
-function drawParty(c, x, y, t, s = 1, left = 99) {
-  X = c; c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const a = Math.sin(t * 0.03 + i * 1.7) * 0.5, k = Math.min(1, t / 20, left / 14) * 0.2; c.globalAlpha = k; flat(PARTYCOL[i], x + (i - 2) * 30, y - 430, x + (i - 2) * 90 + a * 260 - 46, y, x + (i - 2) * 90 + a * 260 + 46, y); } c.restore();
-  [[-1, 176], [1, 172], [-1, 118], [1, 116], [-1, 62], [1, 62]].forEach(([d, far], i) => { const q = clamp((t - i * 4) / 9, 0, 1) * clamp(left / 10, 0, 1); if (q <= 0) return; const b = t * 0.13 + (i % 2) * 0.5, jump = Math.abs(Math.sin(b)) * 15, k = Math.floor(b / Math.PI) & 1, z = s * 0.8 * (q < 1 ? q * (1.6 - 0.6 * q) : 1);
-    c.save(); c.translate(x + d * far * s, y - jump * s); c.scale(-d * z, z); c.drawImage(partyPic(i, k), -PW / 2, 22 - PH, PW, PH); c.restore(); });
-  X = c; for (const [i, dx] of [[0, -214], [1, -146], [2, 146], [4, 214]]) balloon(PARTYCOL[i], x + dx * s + Math.sin(t * 0.04 + i) * 8, y - (150 + (i % 2) * 24) * s * Math.min(1, t / 26) - Math.sin(t * 0.05 + i * 2) * 5, 1.15 * s, x + dx * 0.94 * s, y - 40 * s, 6);
-}
-/* The court behind her on the select screen: lines, and pickleballs flying past. */
-function courtArt(c, w, h, t = 0) {
-  X = c; c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); const u = Math.min(w, h * 1.6) / 100; c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = Math.max(1.5, u * 1.6); c.beginPath(); c.moveTo(-w * 0.1, h * 0.86); c.lineTo(w * 1.1, h * 0.7); c.moveTo(w * 0.1, h * 1.1); c.lineTo(w * 0.34, h * 0.2); c.moveTo(w * 0.72, h * 1.1); c.lineTo(w * 0.8, h * 0.1); c.stroke();
-  for (const [a, b, r, i] of [[0.14, 0.24, 9, 0], [0.88, 0.18, 7, 1], [0.86, 0.62, 10, 2], [0.1, 0.66, 6, 3]]) pickle(w * a, h * b + Math.sin(t * 0.05 + i * 2) * u * 3, r * u, t * 0.02 + i); c.restore();
-}
-
 /* ============================================================================
    7. EFFECTS: particles, impact bursts, slash arcs and knock-out beams
    ========================================================================== */
@@ -3052,7 +2983,7 @@ const FX = {
   land(x, y, hard) { this.puffs(x - 8, y, hard ? 6 : 3, { dir: -1, size: hard ? 1.2 : 0.8 }); this.puffs(x + 8, y, hard ? 6 : 3, { dir: 1, size: hard ? 1.2 : 0.8 }); }
 };
 const ELEMENT = { zeus: 'volt', poseidon: 'water', hades: 'fire', ares: 'steel', athena: 'light', shiva: 'fire', vishnu: 'gold', kali: 'light', hanuman: 'gold', indra: 'volt', apollo: 'fire', medusa: 'venom', kronos: 'gold', ganesha: 'gold', ravana: 'light', mahishasura: 'fire', freya: 'gold', heimdall: 'light', hel: 'venom', fenrir: 'light', hephaestus: 'fire', horus: 'gold', set: 'fire', fujin: 'light', durga: 'gold', narasimha: 'fire', tyr: 'steel', surtr: 'fire', skadi: 'light', hecate: 'venom', typhon: 'venom', krishna: 'gold', agni: 'fire', izanami: 'venom', sekhmet: 'fire', thoth: 'gold', baldur: 'light', brynhildr: 'steel', dionysus: 'venom', persephone: 'venom', nyx: 'light', yama: 'fire', tsukuyomi: 'light', inari: 'gold', bastet: 'gold', sobek: 'water',
-  saaketh: 'light', roshni: 'gold', thor: 'volt', odin: 'light', loki: 'venom', artemis: 'light', hermes: 'gold', amaterasu: 'fire', susanoo: 'water', raijin: 'volt', anubis: 'gold', ra: 'fire' };
+  saaketh: 'light', thor: 'volt', odin: 'light', loki: 'venom', artemis: 'light', hermes: 'gold', amaterasu: 'fire', susanoo: 'water', raijin: 'volt', anubis: 'gold', ra: 'fire' };
 
 function drawParts(c, back) {
   const was = X; X = c;
@@ -3597,7 +3528,7 @@ const STOCKS = 3, MOST = 5;
 const luck = (a, b, salt = 0) => a + seeded(Math.imul(G.seed + salt * 977, 2654435) + G.t)() * (b - a);
 /* Everything about the running match. */
 /* How long the picture before an ultimate stays. */
-const cutTime = f => (f.god.squad ? 86 : 46);
+const cutTime = f => (f.god.special ? 86 : 46);
 const G = { on: false, f: [], ents: [], cpu: [], t: 0, frame: 0, freeze: 0, shake: 0, slow: 1, phase: 'off', pt: 0, cam: { x: 0, y: -130, z: 1 }, focus: null, cut: 0, cutI: 0 };
 let atkSerial = 1;
 
@@ -5033,7 +4964,7 @@ class Trap extends Ent {
   constructor(o) { super(Object.assign({ look: 'rune', life: 500, arm: 22, w: 66, r: 0, hold: 0, kind: SNARED, d: 7, word: '', cols: null, front: false, H: { d: 11, b: 50, g: 76, ang: 78, heavy: true } }, o)); }
   step() { if (this.f % 14 === 0) FX.ember(this.x, this.y - 10, this.cols || this.owner.god.fx, { w: 24, h: 8, size: 0.7 }); }
   box() { return this.f > this.arm ? { x: this.x - this.w / 2, y: this.y - 40, w: this.w, h: 44 } : null; }
-  data(t) { this.dead = true; if (!this.r) return { d: this.d, b: 0, ang: 90, set: true, stun: 6 }; Sound.play('smash', this.x / 900); if (this.word) FX.word(this.x, this.y - 84, this.word, this.owner.god.fx[0]); new Blast({ owner: this.owner, x: this.x, y: this.y - 26, r: this.r, cols: this.cols, H: this.H }); return null; }
+  data(t) { this.dead = true; if (!this.r) return { d: this.d, b: 0, ang: 90, set: true, stun: 6 }; Sound.play('smash', this.x / 900); new Blast({ owner: this.owner, x: this.x, y: this.y - 26, r: this.r, cols: this.cols, H: this.H }); return null; }
   onHit(t, r) { if (r !== 'hit' || t.state !== 'hit') return; t.holdStill(this.kind, this.hold + Math.min(40, t.dmg * 0.3)); Sound.play('grab', this.x / 900); if (this.word) FX.word(t.x, t.y - t.h - 14, this.word, this.owner.god.fx[0]); FX.ring(t.x, t.cy, this.owner.god.fx[1], 60, -3, 14, 7); }
   draw(c, x, y) { const k = Math.min(1, this.f / 12, (this.life - this.f) / 20); X = c; glow(c, this.owner.god.fx[1], x, y - 10, 60 * k, 0.5); X.save(); X.translate(x, y); X.scale(k, k); TRAPS[this.look](this, this.f > this.arm); X.restore(); X.globalAlpha = 1; }
 }
@@ -5730,30 +5661,6 @@ Object.assign(KIT, {
   ]
 });
 
-/* ---- Roshni ---- */
-Object.assign(SHOTS, { pickle: { draw(c, x, y, e) { glow(c, '#d9f23c', x, y, 44 * e.size, 0.75); X = c; pickle(x, y, 13.5 * e.size, e.spin); }, trail(e) { if (e.f % 2) trailGlow(e, '#d9f23c', 13, 11); } } });
-TRAPS.kitchen = (e, hot) => { X.save(); X.globalAlpha *= hot ? 1 : 0.55; poly('#2f7fd6', -62, 3, -50, -15, 50, -15, 62, 3); X.lineWidth = 2.6; X.strokeStyle = '#ffffff'; pathPoly([-55, 0.6, -46, -12.4, 46, -12.4, 55, 0.6]); X.stroke(); const m = X.getTransform(), k = m.a < 0 ? -1 : 1; X.translate(0, -5.4); X.scale(k * 0.17, 0.09); X.font = '700 100px Teko, "Arial Narrow", sans-serif'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillStyle = '#ffffff'; X.fillText('KITCHEN', 0, 8); X.restore(); if (hot) pickle(Math.sin(e.f * 0.05) * 34, -30 - Math.abs(Math.sin(e.f * 0.12)) * 22, 8, e.f * 0.08); };
-FALLS.disco = (c, x, y, e) => { const r = e.r * 0.8, t = e.f * 0.05; X = c; line(INK, 7, x, y - 900, x, y - r); line('#cfd6e6', 3, x, y - 900, x, y - r); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.24; for (let i = 0; i < 8; i++) { const a = t + i * 0.785; flat(PARTYCOL[i % 6], x, y, x + Math.cos(a) * 520, y + Math.sin(a) * 520, x + Math.cos(a + 0.16) * 520, y + Math.sin(a + 0.16) * 520); } c.restore(); glow(c, '#ff9ad0', x, y, r * 2, 0.8); ball('#aab4d4', x, y, r); c.save(); c.beginPath(); c.arc(x, y, r * 0.97, 0, TAU); c.clip(); for (let j = -4; j <= 4; j++) { const h = r * 0.215, yy = y + j * h, w = Math.sqrt(Math.max(0, 1 - (j * 0.215) ** 2)) * r; for (let i = -4; i <= 4; i++) { const q = ((i + t * 3) % 9 + 13.5) % 9 - 4.5, a = Math.sin(clamp(q / 4.5, -1, 1) * 1.57) * w, b = Math.sin(clamp((q + 0.86) / 4.5, -1, 1) * 1.57) * w; flat((i * 5 + j * 3 + 60) % 7 < 2 ? PARTYCOL[(i + j + 12) % 6] : (i + j) % 2 ? '#eef2ff' : '#c2cbe6', x + a, yy - h * 0.42, x + b, yy - h * 0.42, x + b, yy + h * 0.42, x + a, yy + h * 0.42); } } soft('rgba(40,20,70,.32)', x + r * 0.5, y - r, x + r, y, x + r * 0.4, y + r, x - r * 0.4, y + r, x + r * 0.45, y + r * 0.3); c.restore(); star('#ffffff', x - r * 0.4, y - r * 0.45, 4, r * 0.06, r * 0.34, t); };
-const confetti = (x, y, n, w = 30) => { for (let i = 0; i < n; i++) FX.add({ kind: 'leaf', x: x + rnd(-w, w), y: y + rnd(-10, 10), vx: rnd(-1.6, 1.6), vy: rnd(-2, 1.4), g: 0.05, life: rnd(26, 46), size: rnd(3.4, 6.4), rot: rnd(TAU), vr: rnd(-0.3, 0.3), col: pick(PARTYCOL), drag: 0.98 }); };
-/* A paddle twice her size swings along. */
-const bigSwing = (c, f, x, y) => { if (f.f < 8 || f.f > 27) return; speedLines(c, f, x, y); X = c; X.save(); X.translate(x + f.dir * 16, y); X.scale(f.dir, 1); glow(c, '#2fc4c0', 36, 0, 84, 0.5); X.rotate(lerp(-0.7, 0.45, clamp((f.f - 8) / 9, 0, 1))); X.scale(1.75, 1.75); Arms.paddle(); X.restore(); };
-class Party extends Ent {
-  constructor(o) { super(Object.assign({ life: 176, front: false }, o)); }
-  step() { if (this.f % 5 === 0) confetti(this.x + rnd(-240, 240), this.y - 300, 2); }
-  draw(c, x, y) { drawParty(c, x, y, this.f, 0.92, this.life - this.f); }
-}
-KIT.roshni = [
-  cast('Power Serve', 'Bounces twice on its way, exactly as the rules say. Hold up to lob it.', 80, 9, m => { const up = m.pad.h.up; lob(m, 'pickle', { x: m.x + m.dir * 38, vx: m.dir * (up ? 11 : 16.5), vy: up ? -10 : -2.4, g: 0.44, hops: 2, r: 15, size: 1.15, life: 84, H: { d: 6.8, b: 35, g: 50, ang: 44, heavy: true } }); Sound.play('swing', m.pan); }, { wp: STRIKES.slashSide.w, hp: STRIKES.slashSide.h, len: 28, can: m => ownCount(m, Shot) < 3, ai: { min: 70, max: 500, dy: 80 } }),
-  rush('Baseline Drive', 'Crosses the court in a blink behind a paddle twice her size.', 112, { w: 92, at: 9, end: 25, speed: 21.5, through: true, hp: STRIKES.slashSide.h, snd: 'dash', H: { d: 8.4, b: 44, g: 68, ang: 44 }, over: bigSwing, trail(m) { confetti(m.x, m.cy, 1, 18); } }),
-  rise('Party Balloons', 'A handful of balloons, and up she goes.', 48, Object.assign({ v: 19.6, vx: 5, n: 3, sting: 1.7, H: { d: 6.6, b: 48, g: 64, ang: 81 }, hp: STRIKES.upper.h, snd: 'jump2', trail(m) { confetti(m.x, m.y - 10, 1, 24); } }, { under: f => { if (f.f < 5) return; const w = Math.sin(f.f * 0.3) * 4, k = Math.min(1, (f.f - 4) / 6); [[-34, -138, 0], [30, -142, 1], [-14, -166, 2], [14, -168, 4], [0, -134, 5]].forEach(([a, b, i]) => balloon(PARTYCOL[i], a * k + w * (i % 2 ? 1 : -1), lerp(-90, b, k), 1.35 * k, 8, -84, w)); } })),
-  cast('Stay Out of the Kitchen', 'Paints the no-volley zone. Whoever steps inside gets the point smashed at them.', 250, 13, m => { const x = m.x + m.dir * 62, s = floorBelow(x, m.y - 20); if (!s) { m.c3 = 24; return; } new Trap({ owner: m, x, y: s.y, look: 'kitchen', w: 96, r: 104, word: 'Fault!', cols: ['#ffffff', '#d9f23c', '#2f7fd6'], H: { d: 11, b: 49, g: 73, ang: 80, heavy: true } }); Sound.play('charge', m.pan); }, { wp: SP.raise, hp: SP.plant, can: m => ownCount(m, Trap) < 2, ai: { min: 110, max: 900, dy: 900, self: 'trap' } }),
-  summon("Everyone's Invited", 'She knows everybody, so the gods come to dance. Balls fly from every side, then the disco ball drops.', m => new Volley({ owner: m, x: 0, y: 0, count: 14, every: 10, wait: 4, make(e, i) {
-    const t = m.foe; if (!i) { new Party({ owner: m, x: m.x, y: m.y }); FX.word(m.x, m.y - m.h - 26, "Everyone's invited!", '#ffffff'); Sound.play('aegis', m.pan); }
-    if (i === 13) { new Fall({ owner: m, look: 'disco', x: clamp(t.x, STAGE.x1, STAGE.x2), y: -760, vy: 13, r: 100, H: { d: 6, b: 30, g: 24, ang: -70, heavy: true }, boom: { H: { d: 15, b: 63, g: 92, ang: 68, heavy: true, last: true } } }); FX.word(t.x, t.y - t.h - 24, 'Game point!', '#d9f23c'); return; }
-    const a = 0.35 + i * 2.35, v = 22, n = 22; new Shot({ owner: m, look: 'pickle', x: t.x + t.vx * 7 - cosOf(a) * v * n, y: t.cy - Math.abs(sinOf(a)) * v * n, vx: cosOf(a) * v, vy: Math.abs(sinOf(a)) * v, r: 25, size: 1.5, life: 34, light: false, H: { d: 2.8, b: 24, g: 12, ang: 82, stun: 18 } }); Sound.play('swing', clamp(-cosOf(a), -1, 1));
-  } }))
-];
-
 
 /* ============================================================================
    14b. GIFTS FROM ABOVE. They drop in now and then; whoever touches one first keeps it.
@@ -6311,7 +6218,7 @@ function announce(c) {
   if (G.phase === 'intro' && G.pt > 52) big('Ready', (G.pt - 52) / 44, 108, '#fff6e0');
   if (G.phase === 'intro' && G.pt < 74 && !calmMotion.matches) { const i = G.pt < 38 ? 0 : 1, f = G.f[i], q = i ? G.pt - 38 : G.pt, k = easeOut(clamp(q / 8, 0, 1)) * clamp((36 - q) / 5, 0, 1), s = i ? -1 : 1, x = i ? w - 64 : 64, size = Math.min(92, w * 0.09); c.save(); c.globalAlpha = k; c.translate(-s * (1 - k) * 90, 0); label(c, f.god.name, x, VIEW.h - 196, FONT.big(size), '#ffffff', { align: i ? 'right' : 'left', w: 14 }); label(c, f.god.role, x, VIEW.h - 158, FONT.ui(34), f.god.fx[1], { align: i ? 'right' : 'left', w: 6 }); c.restore(); }
   if (G.phase === 'fight' && G.pt < 56) big('Clash!', G.pt / 56, 168, '#ffd23f');
-  if (G.cut > 0 && G.f[G.cutI].god.squad) squadCut(c, w, VIEW.h, G.f[G.cutI], 1 - G.cut / cutTime(G.f[G.cutI]));
+  if (G.cut > 0 && G.f[G.cutI].god.special) squadCut(c, w, VIEW.h, G.f[G.cutI], 1 - G.cut / cutTime(G.f[G.cutI]));
   else if (G.cut > 0) {
     const m = G.f[G.cutI], g = m.god, p = 1 - G.cut / 46, k = p < 0.16 ? easeOut(p / 0.16) : p > 0.86 ? 1 - (p - 0.86) / 0.14 : 1, s = m.idx ? -1 : 1, y = VIEW.h * 0.4, H = 92 * k; c.fillStyle = `rgba(14,6,22,${0.62 * k})`; c.fillRect(0, 0, w, VIEW.h);
     if (H > 1) {
@@ -6341,9 +6248,9 @@ function render(a) {
   const ent = front => inked2d(() => { for (const e of G.ents) if (e.front === front) { e.draw(c, lerp(e.px, e.x, a), lerp(e.py, e.y, a)); c.globalAlpha = 1; } });
   Scene.drawStage(c); drawParts(c, true); ent(false);
   const order = G.f[0].state === 'attack' || G.f[0].state === 'special' ? [G.f[1], G.f[0]] : [G.f[0], G.f[1]];
-  if (G.f.some(f => f.god.squad)) warmGirls(); if (G.f.some(f => f.god.party)) warmParty();
-  if (G.phase === 'over' && G.winner && G.pt > 24) { if (G.winner.god.squad) drawSquad(c, G.winner.x, G.winner.y, 0.28, G.pt - 24, 0.88); if (G.winner.god.party) drawParty(c, G.winner.x, G.winner.y, G.pt - 24, 0.92); }
-  for (const f of order) { if (f.god.squad && f.state !== 'dead') drawPal(c, f, lerp(f.px, f.x, a), lerp(f.py, f.y, a)); drawFighter(c, f, a); }
+  if (G.f.some(f => f.god.special)) warmGirls();
+  if (G.phase === 'over' && G.winner && G.winner.god.special) drawSquad(c, G.winner.x, G.winner.y, 0.28, G.pt - 24, 0.88);
+  for (const f of order) { if (f.god.special && f.state !== 'dead') drawPal(c, f, lerp(f.px, f.x, a), lerp(f.py, f.y, a)); drawFighter(c, f, a); }
   ent(true); drawSwipes(c); drawParts(c, false);
   if (UI.screen !== 'results') for (const f of G.f) if (f.state !== 'dead' && f.state !== 'halo' && (f.veil <= 0 || !f.foe)) { const y = f.ry - f.h - 30 - (f.god.tall ? 14 : 0) + Math.sin(f.clock * 0.08) * 1.5, s = 1 / cam.z; c.save(); c.translate(f.rx, y); c.scale(s, s); label(c, tagOf(f.idx), 0, -8, FONT.ui(22), PLAYER_COL[f.idx], { align: 'center', w: 5 }); c.beginPath(); c.moveTo(-7, -4); c.lineTo(7, -4); c.lineTo(0, 5); c.closePath(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke(); c.fillStyle = PLAYER_COL[f.idx]; c.fill(); c.restore(); }
   if (Online.on && UI.screen !== 'results') for (const f of G.f) if (f.state !== 'dead') drawSay(c, f, 1 / cam.z);
@@ -6361,7 +6268,7 @@ function render(a) {
    once; the rival is guessed to keep holding theirs. When the real buttons arrive and the guess was
    wrong, the match jumps back to that frame and replays up to now before the next picture is drawn.
    ========================================================================== */
-const PROTOCOL = 11;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
+const PROTOCOL = 10;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
 const AHEAD = 28;     /* frames a computer may run on guesses before it has to wait: a hiccup of the line stays shorter than this */
 const RING = AHEAD + 2;
 const STATE = ['t', 'frame', 'freeze', 'shake', 'slow', 'phase', 'pt', 'winner', 'boltFlash', 'sudden', 'cut', 'cutI', 'drop'];
@@ -6916,10 +6823,10 @@ const UI = {
     const saved = store.get('picks', []), was = Array.isArray(saved) ? saved.map(id => GODS.findIndex(g => g.id === id)) : []; if (was.length === 2 && was.every(n => n >= 0)) this.cursor = was; this.shown = this.cursor[0];
     /* two blocks of portraits: side by side on a wide screen, one above the other on a tall one */
     const many = Math.max(...[WEST, EAST].map(s => GODS.filter(g => g.side === s).length)), rows = many > 21 ? 4 : many > 8 ? 3 : 2, wide = Math.ceil(many / rows), nth = {}; document.querySelector('.cards').style.setProperty('--n', wide);
-    this.seat = GODS.map(g => { const k = nth[g.side] = (nth[g.side] || 0) + 1, x = (k - 1) % wide, y = Math.floor((k - 1) / wide), e = g.side === EAST; if (g.special) { const n = GODS.filter(q => q.special).length, cut = (len, i) => Math.round(len * i / n); return { x: wide, y: cut(rows, k - 1), y1: cut(rows, k) - 1, px: cut(wide, k - 1), px1: cut(wide, k) - 1, py: rows }; } return { x: x + (e ? wide + 1 : 0), y, px: x, py: y + (e ? rows + 1 : 0) }; }); document.querySelector('.cards').style.setProperty('--rows', rows);
+    this.seat = GODS.map(g => { const k = nth[g.side] = (nth[g.side] || 0) + 1, x = (k - 1) % wide, y = Math.floor((k - 1) / wide), e = g.side === EAST; return g.special ? { x: wide, px: undefined, py: rows } : { x: x + (e ? wide + 1 : 0), y, px: x, py: y + (e ? rows + 1 : 0) }; }); document.querySelector('.cards').style.setProperty('--rows', rows);
     GODS.forEach((god, i) => {
       const b = document.createElement('button'), cv = document.createElement('canvas'), n = document.createElement('span'), a = document.createElement('em'), c = document.createElement('em');
-      b.className = god.special ? 'card guest' : 'card'; b.style.setProperty('--c', god.color); const at = this.seat[i]; for (const [k, v] of [['--x', at.x + 1], ['--y', at.y + 1], ['--px', at.px + 1], ['--py', at.py + 1], ['--ys', (at.y1 === undefined ? at.y : at.y1) - at.y + 1], ['--ps', (at.px1 === undefined ? at.px : at.px1) - at.px + 1]]) b.style.setProperty(k, v); b.setAttribute('aria-label', `${god.name}, ${god.role}`); n.textContent = god.name; a.textContent = 'P1'; c.textContent = 'P2';
+      b.className = god.special ? 'card guest' : 'card'; b.style.setProperty('--c', god.color); const at = this.seat[i]; for (const [k, v] of [['--x', at.x + 1], ['--y', (at.y || 0) + 1], ['--px', (at.px || 0) + 1], ['--py', at.py + 1]]) b.style.setProperty(k, v); b.setAttribute('aria-label', `${god.name}, ${god.role}`); n.textContent = god.name; a.textContent = 'P1'; c.textContent = 'P2';
       b.append(cv, n, a, c); b.tabIndex = -1; b.addEventListener('click', () => this.clickCard(i)); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') this.hover(i); });
       document.querySelector('.cards').append(b);
     });
@@ -7090,8 +6997,8 @@ const UI = {
   moveCursor(i, a) {
     const tall = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)').matches, [X, Y] = tall ? ['px', 'py'] : ['x', 'y'], at = this.seat[this.cursor[i]], across = a === 'left' || a === 'right', d = a === 'left' || a === 'up' ? -1 : 1, [k, o] = across ? [X, Y] : [Y, X];
     /* the guest in the middle belongs to every row (or column), so remember the one the cursor came from */
-    const lanes = this.lane[i], end = s => (s[o + '1'] === undefined ? s[o] : s[o + '1']), lane = clamp(lanes[o] === undefined ? at[o] : lanes[o], at[o], end(at)); lanes[o] = lane;   /* a wide card remembers the row you came from */
-    const line = this.seat.map((s, n) => [s[k], n, s[o] <= lane && lane <= end(s)]).filter(s => s[2]).sort((p, q) => p[0] - q[0]), n = line.findIndex(s => s[1] === this.cursor[i]); this.setCursor(i, line[(n + d + line.length) % line.length][1]);
+    const lanes = this.lane[i], lane = at[o] === undefined ? lanes[o] || 0 : at[o]; lanes[o] = lane;
+    const line = this.seat.map((s, n) => [s[k], n, s[o]]).filter(s => s[2] === lane || s[2] === undefined).sort((p, q) => p[0] - q[0]), n = line.findIndex(s => s[1] === this.cursor[i]); this.setCursor(i, line[(n + d + line.length) % line.length][1]);
   },
   selectKey(code, repeat) {
     if (code === 'Escape') return this.back(); if (code === 'KeyE') { if (!repeat) this.nextArena(); return; } if (code === 'KeyR' || code === 'KeyT') { if (!repeat) this.nextRule(code === 'KeyR' ? 'lives' : 'items'); return; }
@@ -7134,7 +7041,7 @@ const UI = {
       const cv = el.firstElementChild, w = el.clientWidth, h = el.clientHeight, d = Math.min(2, window.devicePixelRatio || 1), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       const c = cv.getContext('2d'), f = this.previews[i], g = f.god, slim = w < h * 1.25, x = slim ? w * 0.5 : w * (i ? 0.75 : 0.25), s = Math.min((h * 1.42 * (g.tall || 1)) / g.h, w / (slim ? 58 : 124)), base = h * 0.17 + g.h * s / (g.tall || 1), col = i ? '#1b61b5' : '#c1242d';
       c.setTransform(d, 0, 0, d, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = col; c.fillRect(0, 0, w, h);
-      c.save(); if (i) { c.translate(w, 0); c.scale(-1, 1); } const X0 = slim ? w * 1.3 : w * 0.54, lean = h * 0.32; c.beginPath(); c.moveTo(0, 0); c.lineTo(X0 + lean / 2, 0); c.lineTo(X0 - lean / 2, h); c.lineTo(0, h); c.closePath(); c.clip(); c.fillStyle = g.evil ? dk(g.color, 0.45) : g.color; c.fillRect(0, 0, w * 1.5, h); rays(c, slim ? w * 0.5 : w * 0.25, h * 0.52, w * 1.4, 14, g.evil ? rgba(g.fx[2], 0.34) : 'rgba(255,255,255,.17)', Scene.t * 0.0014); if (g.party) courtArt(c, slim ? w : w * 0.56, h, Scene.t); if (g.squad) { if (!this.blank.length) warmGirls(); const z = slim ? h / 330 : h / 205; for (const [n, a, b, q] of [[0, slim ? 0.17 : 0.07, 0.4, 1], [1, slim ? 0.84 : 0.445, slim ? 0.42 : 0.29, -1]]) drawGirl(c, i * 2 + n, 'face', w * a, h * b + Math.sin(Scene.t * 0.04 + n * 2) * 3, z, q); } c.restore();
+      c.save(); if (i) { c.translate(w, 0); c.scale(-1, 1); } const X0 = slim ? w * 1.3 : w * 0.54, lean = h * 0.32; c.beginPath(); c.moveTo(0, 0); c.lineTo(X0 + lean / 2, 0); c.lineTo(X0 - lean / 2, h); c.lineTo(0, h); c.closePath(); c.clip(); c.fillStyle = g.evil ? dk(g.color, 0.45) : g.color; c.fillRect(0, 0, w * 1.5, h); rays(c, slim ? w * 0.5 : w * 0.25, h * 0.52, w * 1.4, 14, g.evil ? rgba(g.fx[2], 0.34) : 'rgba(255,255,255,.17)', Scene.t * 0.0014); if (g.special) { if (!this.blank.length) warmGirls(); const z = slim ? h / 330 : h / 205; for (const [n, a, b, q] of [[0, slim ? 0.17 : 0.07, 0.4, 1], [1, slim ? 0.84 : 0.445, slim ? 0.42 : 0.29, -1]]) drawGirl(c, i * 2 + n, 'face', w * a, h * b + Math.sin(Scene.t * 0.04 + n * 2) * 3, z, q); } c.restore();
       c.font = '700 100px Native, "Noto Serif Devanagari", "Times New Roman", serif'; c.textAlign = i ? 'left' : 'right'; c.textBaseline = 'middle'; if (!slim) { const tw = Math.max(60, c.measureText(g.native).width), side = $('arenaBtn').offsetWidth / 2 + 14, ts = Math.min((w * 0.43 - side) / tw, (h * 0.36) / 100); c.save(); c.translate(i ? side : w - side, h * 0.2); c.scale(ts, ts); c.globalAlpha = 0.24; c.fillStyle = '#ffffff'; c.fillText(g.native, 0, 0); c.restore(); }
       c.save(); c.translate(x, base); c.scale(s, s); c.translate(-f.homeX, 0); drawParts(c, true); drawFighter(c, f, 1); drawSwipes(c); drawParts(c, false); c.restore();
     });
@@ -7147,7 +7054,7 @@ const UI = {
   portraits(n) {
     while (n > 0 && this.blank.length) {
       const i = this.blank.shift(), q = sheetOf(this.cards[i].firstElementChild), g = GODS[i]; if (!q) continue; n--; const { c, w, h } = q, high = h > w * 1.6, s = (high ? Math.min(w / 46, h / 128) : g.special ? h / 34 : Math.min(w / 60, h / 52)) * (g.tall || 1), dark = g.evil; c.fillStyle = dark ? dk(g.color, 0.5) : g.color; c.fillRect(0, 0, w, h); rays(c, w / 2, h * 0.55, w * 1.3, 12, dark ? rgba(g.fx[2], 0.42) : rgba('#ffffff', 0.18));
-      const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, dark ? 'rgba(10,2,16,.5)' : 'rgba(255,255,255,.16)'); v.addColorStop(1, dark ? rgba(g.fx[1], 0.3) : 'rgba(0,0,0,.16)'); c.fillStyle = v; c.fillRect(0, 0, w, h); if (g.party) courtArt(c, w, h); if (g.squad) { const z = high ? w / 215 : h / 118; for (const [k, a, b] of high ? [[0, 0.24, 0.14], [2, 0.76, 0.14], [1, 0.26, 0.8], [3, 0.76, 0.8]] : [[0, 0.06, 0.62], [1, 0.18, 0.62], [2, 0.3, 0.62], [3, 0.9, 0.62]]) drawGirl(c, k, 'face', w * a, h * b, z, a > 0.5 ? -1 : 1); } drawBust(c, g, false, w * 0.48, h * (high ? 0.28 : g.special ? 0.56 : 0.5), s / g.scale);
+      const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, dark ? 'rgba(10,2,16,.5)' : 'rgba(255,255,255,.16)'); v.addColorStop(1, dark ? rgba(g.fx[1], 0.3) : 'rgba(0,0,0,.16)'); c.fillStyle = v; c.fillRect(0, 0, w, h); if (g.special) { const z = high ? w / 215 : h / 118; for (const [k, a, b] of high ? [[0, 0.24, 0.14], [2, 0.76, 0.14], [1, 0.26, 0.8], [3, 0.76, 0.8]] : [[0, 0.06, 0.62], [1, 0.18, 0.62], [2, 0.3, 0.62], [3, 0.9, 0.62]]) drawGirl(c, k, 'face', w * a, h * b, z, a > 0.5 ? -1 : 1); } drawBust(c, g, false, w * 0.48, h * (high ? 0.28 : g.special ? 0.56 : 0.5), s / g.scale);
     }
   },
   panels() {

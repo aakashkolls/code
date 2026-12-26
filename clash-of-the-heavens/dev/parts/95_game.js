@@ -287,7 +287,7 @@ function announce(c) {
   if (G.phase === 'intro' && G.pt > 52) big('Ready', (G.pt - 52) / 44, 108, '#fff6e0');
   if (G.phase === 'intro' && G.pt < 74 && !calmMotion.matches) { const i = G.pt < 38 ? 0 : 1, f = G.f[i], q = i ? G.pt - 38 : G.pt, k = easeOut(clamp(q / 8, 0, 1)) * clamp((36 - q) / 5, 0, 1), s = i ? -1 : 1, x = i ? w - 64 : 64, size = Math.min(92, w * 0.09); c.save(); c.globalAlpha = k; c.translate(-s * (1 - k) * 90, 0); label(c, f.god.name, x, VIEW.h - 196, FONT.big(size), '#ffffff', { align: i ? 'right' : 'left', w: 14 }); label(c, f.god.role, x, VIEW.h - 158, FONT.ui(34), f.god.fx[1], { align: i ? 'right' : 'left', w: 6 }); c.restore(); }
   if (G.phase === 'fight' && G.pt < 56) big('Clash!', G.pt / 56, 168, '#ffd23f');
-  if (G.cut > 0 && G.f[G.cutI].god.squad) squadCut(c, w, VIEW.h, G.f[G.cutI], 1 - G.cut / cutTime(G.f[G.cutI]));
+  if (G.cut > 0 && G.f[G.cutI].god.special) squadCut(c, w, VIEW.h, G.f[G.cutI], 1 - G.cut / cutTime(G.f[G.cutI]));
   else if (G.cut > 0) {
     const m = G.f[G.cutI], g = m.god, p = 1 - G.cut / 46, k = p < 0.16 ? easeOut(p / 0.16) : p > 0.86 ? 1 - (p - 0.86) / 0.14 : 1, s = m.idx ? -1 : 1, y = VIEW.h * 0.4, H = 92 * k; c.fillStyle = `rgba(14,6,22,${0.62 * k})`; c.fillRect(0, 0, w, VIEW.h);
     if (H > 1) {
@@ -317,9 +317,9 @@ function render(a) {
   const ent = front => inked2d(() => { for (const e of G.ents) if (e.front === front) { e.draw(c, lerp(e.px, e.x, a), lerp(e.py, e.y, a)); c.globalAlpha = 1; } });
   Scene.drawStage(c); drawParts(c, true); ent(false);
   const order = G.f[0].state === 'attack' || G.f[0].state === 'special' ? [G.f[1], G.f[0]] : [G.f[0], G.f[1]];
-  if (G.f.some(f => f.god.squad)) warmGirls(); if (G.f.some(f => f.god.party)) warmParty();
-  if (G.phase === 'over' && G.winner && G.pt > 24) { if (G.winner.god.squad) drawSquad(c, G.winner.x, G.winner.y, 0.28, G.pt - 24, 0.88); if (G.winner.god.party) drawParty(c, G.winner.x, G.winner.y, G.pt - 24, 0.92); }
-  for (const f of order) { if (f.god.squad && f.state !== 'dead') drawPal(c, f, lerp(f.px, f.x, a), lerp(f.py, f.y, a)); drawFighter(c, f, a); }
+  if (G.f.some(f => f.god.special)) warmGirls();
+  if (G.phase === 'over' && G.winner && G.winner.god.special) drawSquad(c, G.winner.x, G.winner.y, 0.28, G.pt - 24, 0.88);
+  for (const f of order) { if (f.god.special && f.state !== 'dead') drawPal(c, f, lerp(f.px, f.x, a), lerp(f.py, f.y, a)); drawFighter(c, f, a); }
   ent(true); drawSwipes(c); drawParts(c, false);
   if (UI.screen !== 'results') for (const f of G.f) if (f.state !== 'dead' && f.state !== 'halo' && (f.veil <= 0 || !f.foe)) { const y = f.ry - f.h - 30 - (f.god.tall ? 14 : 0) + Math.sin(f.clock * 0.08) * 1.5, s = 1 / cam.z; c.save(); c.translate(f.rx, y); c.scale(s, s); label(c, tagOf(f.idx), 0, -8, FONT.ui(22), PLAYER_COL[f.idx], { align: 'center', w: 5 }); c.beginPath(); c.moveTo(-7, -4); c.lineTo(7, -4); c.lineTo(0, 5); c.closePath(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke(); c.fillStyle = PLAYER_COL[f.idx]; c.fill(); c.restore(); }
   if (Online.on && UI.screen !== 'results') for (const f of G.f) if (f.state !== 'dead') drawSay(c, f, 1 / cam.z);
