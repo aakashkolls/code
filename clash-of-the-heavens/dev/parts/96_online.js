@@ -4,7 +4,7 @@
    once; the rival is guessed to keep holding theirs. When the real buttons arrive and the guess was
    wrong, the match jumps back to that frame and replays up to now before the next picture is drawn.
    ========================================================================== */
-const PROTOCOL = 10;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
+const PROTOCOL = 11;   /* raise this whenever a rule of the match changes, so that mixed versions refuse to pair */
 const AHEAD = 28;     /* frames a computer may run on guesses before it has to wait: a hiccup of the line stays shorter than this */
 const RING = AHEAD + 2;
 const STATE = ['t', 'frame', 'freeze', 'shake', 'slow', 'phase', 'pt', 'winner', 'boltFlash', 'sudden', 'cut', 'cutI', 'drop'];

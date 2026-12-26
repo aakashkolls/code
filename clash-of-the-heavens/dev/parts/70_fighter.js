@@ -7,7 +7,7 @@ const STOCKS = 3, MOST = 5;
 const luck = (a, b, salt = 0) => a + seeded(Math.imul(G.seed + salt * 977, 2654435) + G.t)() * (b - a);
 /* Everything about the running match. */
 /* How long the picture before an ultimate stays. */
-const cutTime = f => (f.god.special ? 86 : 46);
+const cutTime = f => (f.god.squad ? 86 : 46);
 const G = { on: false, f: [], ents: [], cpu: [], t: 0, frame: 0, freeze: 0, shake: 0, slow: 1, phase: 'off', pt: 0, cam: { x: 0, y: -130, z: 1 }, focus: null, cut: 0, cutI: 0 };
 let atkSerial = 1;
 
